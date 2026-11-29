@@ -1,0 +1,62 @@
+// Skema database MealMate (MySQL / MariaDB)
+// Tiga tabel sesuai ERD: menu, bahan, menu_bahan.
+// Rule IF–THEN tidak disimpan di database: rule dibuat otomatis dari data ini
+// (lihat lib/engine/basis-pengetahuan.ts).
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model Menu {
+  id          Int         @id @default(autoincrement())
+  nama        String      @db.VarChar(100)
+  deskripsi   String?     @db.VarChar(255)
+  waktuMasak  Int         @map("waktu_masak") // menit, maksimal 60
+  minyakGram  Float       @default(0) @map("minyak_gram") // perkiraan minyak terserap per porsi
+  langkah     String      @db.Text // satu langkah per baris
+  ikon        String      @default("🍽️") @db.VarChar(16)
+  gambar      String?     @db.VarChar(255) // opsional, mis. /menu/nasi-telur-kecap.jpg
+  sumberResep String?     @map("sumber_resep") @db.VarChar(255)
+  aktif       Boolean     @default(true)
+  bahan       MenuBahan[]
+
+  @@map("menu")
+}
+
+model Bahan {
+  id          Int         @id @default(autoincrement())
+  nama        String      @unique @db.VarChar(100)
+  kategori    String      @db.VarChar(30) // Pokok, Lauk, Sayur, Buah & Susu, Bumbu
+  satuan      String      @db.VarChar(20) // butir, gram, ikat, siung, ...
+  hargaSatuan Int         @map("harga_satuan") // rupiah per satuan
+  kelasHarga  String      @default("sedang") @map("kelas_harga") @db.VarChar(10) // murah, sedang, mahal
+  ikon        String      @default("🥣") @db.VarChar(16)
+  gramPerSatuan Float     @default(100) @map("gram_per_satuan") // berat bersih 1 satuan
+  // Gizi per 100 g (Tabel Komposisi Pangan Indonesia)
+  energi      Float       @default(0) // kkal
+  protein     Float       @default(0) // g
+  lemak       Float       @default(0) // g
+  karbo       Float       @default(0) // g
+  sumberGizi  String?     @map("sumber_gizi") @db.VarChar(255) // kode TKPI atau sumber lain
+  menu        MenuBahan[]
+
+  @@map("bahan")
+}
+
+model MenuBahan {
+  id      Int    @id @default(autoincrement())
+  menuId  Int    @map("menu_id")
+  bahanId Int    @map("bahan_id")
+  jumlah  Float // takaran untuk 1 porsi, dalam satuan bahan
+  peran   String @default("utama") @db.VarChar(10) // "utama" atau "pelengkap"
+  menu    Menu   @relation(fields: [menuId], references: [id], onDelete: Cascade)
+  bahan   Bahan  @relation(fields: [bahanId], references: [id], onDelete: Restrict)
+
+  @@unique([menuId, bahanId])
+  @@map("menu_bahan")
+}

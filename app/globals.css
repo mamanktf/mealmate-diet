@@ -1,0 +1,126 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Plus Jakarta Sans Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-emoji: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
+
+  --color-brand-50: #eef8f1;
+  --color-brand-100: #d6eedd;
+  --color-brand-200: #afdcbd;
+  --color-brand-300: #7fc497;
+  --color-brand-400: #4fa871;
+  --color-brand-500: #2f9158;
+  --color-brand-600: #237a49;
+  --color-brand-700: #1c623b;
+  --color-brand-800: #174d30;
+  --color-brand-900: #113a24;
+
+  --color-cream: #fbfaf5;
+  --color-ink: #16201a;
+  --color-muted: #65706a;
+  --color-line: #e3e8e4;
+  --color-soft: #f3f6f3;
+
+  --color-sun-50: #fff8e8;
+  --color-sun-100: #ffefc7;
+  --color-sun-500: #f0a020;
+  --color-sun-700: #9a5f05;
+  --color-danger-50: #fdf0ee;
+  --color-danger-500: #d9533f;
+  --color-danger-600: #b23a28;
+  --color-sky-50: #eef1f8;
+  --color-sky-600: #3d5a99;
+  --color-rose-50: #fde8e4;
+  --color-rose-600: #a6402c;
+
+  --shadow-card: 0 1px 2px rgb(22 32 26 / 0.04), 0 8px 24px -12px rgb(22 32 26 / 0.12);
+  --shadow-float: 0 24px 48px -20px rgb(17 58 36 / 0.35);
+}
+
+@layer base {
+  html {
+    -webkit-tap-highlight-color: transparent;
+    scroll-behavior: smooth;
+  }
+  body {
+    @apply bg-cream text-ink antialiased;
+  }
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-brand-500;
+  }
+  ::selection {
+    @apply bg-brand-200;
+  }
+}
+
+@utility btn {
+  @apply inline-flex items-center justify-center gap-2 font-semibold whitespace-nowrap transition duration-150 select-none active:scale-[0.97] disabled:pointer-events-none disabled:opacity-40;
+}
+@utility btn-lg {
+  @apply h-12 rounded-xl px-6 text-[15px];
+}
+@utility btn-md {
+  @apply h-10 rounded-lg px-4 text-sm;
+}
+@utility btn-primary {
+  @apply btn bg-brand-600 text-white shadow-[0_6px_16px_-6px_rgb(35_122_73/0.6)] hover:bg-brand-700;
+}
+@utility btn-secondary {
+  @apply btn border border-line bg-white text-ink hover:border-brand-200 hover:bg-brand-50;
+}
+@utility btn-ghost {
+  @apply btn text-brand-700 hover:bg-brand-50;
+}
+@utility card {
+  @apply rounded-2xl border border-line bg-white shadow-card;
+}
+@utility label {
+  @apply mb-2 block text-sm font-semibold;
+}
+@utility field {
+  @apply h-11 w-full rounded-xl border border-line bg-white px-3.5 text-[15px] outline-none transition placeholder:text-muted/60 focus:border-brand-400 focus:ring-4 focus:ring-brand-500/10;
+}
+@utility tag {
+  @apply inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold;
+}
+@utility emoji {
+  font-family: var(--font-emoji);
+  line-height: 1;
+}
+@utility kode {
+  @apply inline-flex items-center rounded-md bg-ink/[0.06] px-1.5 py-px font-mono text-[12px] font-semibold text-ink;
+}
+
+@keyframes naik {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes melayang {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-8px); }
+}
+@keyframes muncul {
+  from { opacity: 0; transform: scale(0.6); }
+  to { opacity: 1; transform: scale(1); }
+}
+.animasi-naik { animation: naik 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+.animasi-melayang { animation: melayang 5s ease-in-out infinite; }
+.animasi-muncul { animation: muncul 0.25s cubic-bezier(0.2, 0.9, 0.3, 1.4) both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .animasi-naik, .animasi-melayang, .animasi-muncul { animation: none; }
+}
+
+/* Ilustrasi gerakan olahraga (components/Ilustrasi.tsx). Di layer components supaya bisa ditimpa utility. */
+@layer components {
+  .ilustrasi path { fill: none; stroke: var(--color-brand-700); stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; }
+  .ilustrasi circle { fill: var(--color-brand-700); }
+  .ilustrasi .lantai { stroke: var(--color-brand-200); stroke-width: 2; }
+  .ilustrasi .alat { stroke: var(--color-sun-700); }
+  .ilustrasi .tipis { stroke-width: 2; }
+  .ilustrasi .isi { fill: #3d5a99; }
+}
+
+@keyframes putar-cincin { from { stroke-dashoffset: var(--panjang); } }
+.cincin-progres { animation: putar-cincin 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+@media (prefers-reduced-motion: reduce) { .cincin-progres { animation: none; } }
