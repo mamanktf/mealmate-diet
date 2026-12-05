@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ChevronLeft, ChevronRight, Info, Lightbulb, RefreshCw, RotateCcw, TriangleAlert } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight, Info, Lightbulb, RefreshCw, RotateCcw, TriangleAlert } from "lucide-react";
 import { IkonMakanan } from "@/components/IkonMakanan";
 import { IkonTangan, TANGAN_UNTUK } from "@/components/IkonTangan";
 import type { HasilKonsultasi } from "@/lib/engine/konsultasi";
@@ -366,18 +366,22 @@ function BarisJadwal({ m, mode, garis, rencana, hrefTukar }: BarisProps) {
         <summary className="flex cursor-pointer list-none items-center gap-1.5 text-xs font-semibold text-brand-600 hover:text-brand-800 [&::-webkit-details-marker]:hidden">
           <RefreshCw className="size-3.5" /> Tukar nasi / lauk
           {(m.ditukar || karboDitukar) && <span className="rounded-full bg-lime-soft px-2 py-0.5 text-[11px] text-lime-700">ditukar</span>}
+          <span className="ml-auto inline-flex items-center gap-0.5 font-normal text-muted">
+            <span className="group-open:hidden">buka</span><span className="hidden group-open:inline">tutup</span>
+            <ChevronDown className="size-3.5 transition group-open:rotate-180 motion-reduce:transition-none" />
+          </span>
         </summary>
         <PilihanTukar judul="Karbohidrat (setara porsimu)" pilihan={rencana.pilihanKarbo} aktif={m.karbo.id} href={(id) => hrefTukar("karbo", id)} />
         <PilihanTukar judul="Lauk" pilihan={rencana.pilihanLauk} aktif={m.lauk.id} href={(id) => hrefTukar("lauk", id)} />
         {(m.ditukar || karboDitukar) && (
           <p className="mt-2 flex flex-wrap gap-x-3 gap-y-1">
             {karboDitukar && (
-              <Link href={hrefTukar("karbo", "nasi")} scroll={false} className="inline-flex items-center gap-1 text-xs text-muted hover:text-ink">
+              <Link href={hrefTukar("karbo", "nasi")} scroll={false} onClick={(e) => e.currentTarget.closest("details")?.removeAttribute("open")} className="inline-flex items-center gap-1 text-xs text-muted hover:text-ink">
                 <RotateCcw className="size-3" /> Kembali ke nasi putih
               </Link>
             )}
             {m.ditukar && asal && (
-              <Link href={hrefTukar("lauk", asal.id)} scroll={false} className="inline-flex items-center gap-1 text-xs text-muted hover:text-ink">
+              <Link href={hrefTukar("lauk", asal.id)} scroll={false} onClick={(e) => e.currentTarget.closest("details")?.removeAttribute("open")} className="inline-flex items-center gap-1 text-xs text-muted hover:text-ink">
                 <RotateCcw className="size-3" /> Kembali ke {asal.nama.split(" (")[0].toLowerCase()}
               </Link>
             )}
@@ -401,6 +405,8 @@ function PilihanTukar({ judul, pilihan, aktif, href }: { judul: string; pilihan:
               key={l.id}
               href={href(l.id)}
               scroll={false}
+              // setelah memilih, panel tukar langsung ditutup lagi
+              onClick={(e) => e.currentTarget.closest("details")?.removeAttribute("open")}
               aria-current={dipilih ? "true" : undefined}
               className={`inline-flex items-center gap-1.5 rounded-full border py-1 pr-2.5 pl-1 text-xs transition ${dipilih ? "border-hutan bg-hutan font-bold text-lime" : "border-line bg-cream hover:border-brand-300"}`}
             >
