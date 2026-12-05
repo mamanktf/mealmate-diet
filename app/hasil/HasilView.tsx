@@ -311,12 +311,12 @@ function KartuPiring({ b, mode }: { b: IsiPiring; mode: Mode }) {
 
 /** Teks singkat satu bagian piring sesuai satuan yang dipilih, mis. "½ kepalan nasi" / "½ sendok nasi" / "50 g nasi". */
 function singkat(b: IsiPiring, mode: Mode, lauk: string) {
-  const nama = b.bagian === "karbo" ? (b.isi === "Nasi putih" ? "nasi" : b.isi.toLowerCase()) : b.bagian === "protein" ? lauk : b.bagian === "sayur" ? b.isi.toLowerCase() : "minyak";
+  const nama = b.bagian === "karbo" ? (b.isi === "Nasi putih" ? "nasi" : b.isi.toLowerCase()) : b.bagian === "protein" ? lauk : b.bagian === "sayur" ? b.isi.toLowerCase() : "minyak masak";
   const t = b.takaran[mode];
   if (mode === "tangan") return `${t.replace(" tangan", "").replace(" (tanpa jari)", "").replace(" terbuka", "")} ${nama}`;
   if (mode === "gram") return `${t.split(" ").slice(0, 2).join(" ")} ${nama}`;
   if (b.bagian === "sayur") return `${t} ${nama}`;
-  if (b.bagian === "minyak") return `${t} minyak`;
+  if (b.bagian === "minyak") return `maks. ${t} minyak masak`;
   return t;
 }
 

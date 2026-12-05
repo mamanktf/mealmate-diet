@@ -195,7 +195,7 @@ export function bagianSayur(bahan: BahanKB[], sayur: string = SAYUR[0]): IsiPiri
 export function bagianMinyak(lm: KodeLM): IsiPiring {
   const gram = MINYAK[lm].sdt * GRAM_PER_SDT_MINYAK;
   return {
-    bagian: "minyak", kode: lm, judul: "Minyak", isi: "Minyak goreng", ikon: "minyak", takaran: MINYAK[lm].takaran,
+    bagian: "minyak", kode: lm, judul: "Minyak masak (maks.)", isi: "Untuk menumis/menggoreng lauk & sayur, bukan diminum", ikon: "minyak", takaran: MINYAK[lm].takaran,
     energi: Math.round((MINYAK_PER_100G.energi * gram) / 100), protein: 0,
   };
 }
