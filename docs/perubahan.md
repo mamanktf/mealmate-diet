@@ -121,6 +121,16 @@ menghitung kalori porsi, dan menu menjadi ide masakan.
   pada bulking nasi 2 kepalan dari 18% ke 0%. Sisa kasus lebih (paling banyak diet nasi ½ kepalan, 6,8%) terjadi
   karena nasi sudah minimal ½ kepalan; kelebihannya dari lauk/minyak, jadi saran yang muncul adalah memilih lauk
   rendah lemak dan mengurangi minyak (tes G9, audit memeriksa total = dasar + camilan + tambahan − pengurangan).
+- **Data bahan diperkaya (22 → 45 bahan).** Semua angka gizi baru diambil dari PDF TKPI 2017 Kemenkes (repository.kemkes.go.id/book/777)
+  dan dicek dengan baris kontrol (Nasi AP001, Telur HR002, Tempe CP077 cocok dengan data lama). Tambahan:
+  karbo nasi merah AP005, ubi jalar BR028, singkong BR017, jagung rebus AP012, bihun AP006; lauk ikan tongkol GR070,
+  bandeng GR007, patin GR053, udang galah GR082, daging sapi kurus FR025; sayur buncis DR013, kacang panjang DR097,
+  labu siam DR123, terong DR154, taoge DR148, daun singkong DR071; buah pepaya ER073, jeruk manis ER039, apel ER004,
+  semangka ER105, melon ER067, mangga harumanis ER058, jambu biji ER031. Lele, nila, brokoli, havermout tidak ada di
+  TKPI 2017, dan nilai roti putih/mi kering tidak terbaca jelas di PDF, jadi tidak dipakai.
+  Di aplikasi: karbo bisa ditukar per waktu makan (berat setara 175 kkal per kepalan), 10 lauk, 11 sayur, 8 buah
+  bergiliran per hari, ikon SVG baru. Takaran rumahan pengganti nasi (kentang 105 g, ubi 135 g, singkong 80 g per
+  satuan) adalah perkiraan; yang tidak punya satuan lazim (jagung, bihun) disebut beratnya. Rule tidak berubah (tes J6–J8).
 - **Fitur akun dihapus** (keputusan kelompok): tidak menambah nilai pada proses inferensi yang dinilai, tidak bisa
   dipakai di versi Vercel (mode demo), dan menambah setup (`SESSION_SECRET`, tabel baru) serta pertanyaan keamanan.
   Dihapus: `app/masuk`, `app/akun`, `lib/sesi.ts`, `lib/batas-percobaan.ts`, `lib/akun.ts`, `components/TombolAkun.tsx`,

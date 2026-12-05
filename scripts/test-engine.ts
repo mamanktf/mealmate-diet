@@ -8,6 +8,7 @@ import { forwardChaining, tulisRule, type Rule } from "../lib/engine/forward-cha
 import { konsultasi, type InputPengguna } from "../lib/engine/konsultasi";
 import type { Profil } from "../lib/engine/gizi";
 import { ambilBasisPengetahuan } from "../lib/data";
+import { BUAH, SAYUR, giziBahan } from "../lib/engine/porsi";
 
 let lulus = 0, gagal = 0;
 function cek(nama: string, kondisi: boolean) {
@@ -145,6 +146,21 @@ async function main() {
   })());
   cek("J4. pilihan jadwal tidak mengubah fakta, iterasi, maupun konklusi", tukar.fc.iterasi.length === contoh.fc.iterasi.length && tukar.fc.fakta.join() === contoh.fc.fakta.join());
   cek("J5. id lauk tidak dikenal diabaikan", konsultasi(bp, input4x, { lauk: ["rendang"] }).rencana!.jadwal[0].lauk.id === "telur");
+
+  cek("J6. tukar nasi → kentang: energi setara (±10 kkal), ukuran porsi (KB) & paket tetap", (() => {
+    const h = konsultasi(bp, input4x, { hari: 0, karbo: [null, "kentang"] });
+    const asli = contoh.rencana!.jadwal[1].isi[0];
+    const baru = h.rencana!.jadwal[1].isi[0];
+    return baru.isi === "Kentang" && baru.kode === asli.kode && Math.abs(baru.energi - asli.energi) <= 10 && h.paket?.kode === "P2"
+      && h.fc.fakta.join() === contoh.fc.fakta.join();
+  })());
+  cek("J7. semua pilihan lauk, karbo, sayur, buah punya data gizi (TKPI) > 0", (() => {
+    const r = contoh.rencana!;
+    const sayurBuah = [...SAYUR, ...BUAH.map((b) => b.bahan)].every((n) => giziBahan(bp.bahan, n).energi > 0);
+    return r.pilihanLauk.length >= 10 && r.pilihanLauk.every((l) => l.energi > 0)
+      && r.pilihanKarbo.length >= 7 && r.pilihanKarbo.every((k) => Math.abs(k.energi - 88) <= 10) && sayurBuah;
+  })());
+  cek("J8. buah bergiliran per hari", new Set([0, 1, 2, 3].map((hari) => konsultasi(bp, input4x, { hari }).rencana!.buah.isi)).size === 4);
 
   console.log("\nSkenario olahraga");
   cek("O1. diet → program O1, kardio ≥ 150 menit (reguler) + otot ≥ 2 hari", (() => {

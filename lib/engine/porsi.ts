@@ -1,8 +1,9 @@
 // Tahap SETELAH inferensi (prosedural, bukan rule):
 // 1. Konversi paket porsi (KB, PR, SY, BH, LM) ke tiga satuan: tangan, takaran rumahan, dan gram.
-// 2. Jadwal makan sesuai M1–M3 dengan lauk bervariasi (telur, ayam, tempe, ikan, tahu). Giliran lauk & sayur
-//    bergeser satu langkah per hari (Senin–Minggu), dan lauk tiap waktu makan boleh ditukar pengguna.
-//    Ini hanya mengganti JENIS lauk; ukuran lauk (PR1/PR2) tetap hasil inferensi.
+// 2. Jadwal makan sesuai M1–M3. Lauk (10 pilihan), sayur (11), dan buah (8) bergiliran per hari (Senin–Minggu).
+//    Karbohidrat dan lauk tiap waktu makan boleh ditukar pengguna (nasi putih/merah, kentang, ubi, singkong, jagung,
+//    bihun; telur, ayam, tempe, tahu, ikan, udang, daging). Yang berubah hanya JENIS makanan dengan takaran setara;
+//    ukuran porsi (KB/PR hasil inferensi) tetap. Pengganti nasi dihitung setara energi 1 kepalan nasi (175 kkal).
 // 3. Total kalori & protein sehari dibanding target, lalu saran camilan / protein tambahan.
 //
 // Patokan konversi:
@@ -21,7 +22,11 @@ import { FREKUENSI_MAKAN } from "./basis-pengetahuan";
 import { CAMILAN, type Camilan, type JenisCamilan } from "./camilan";
 import { MIN_KALORI, MINYAK_PER_100G, type JenisKelamin, type Strategi } from "./gizi";
 
-export type JenisIkon = "ayam" | "telur" | "tempe" | "ikan" | "tahu" | "nasi" | "kentang" | "ubi" | "sayur" | "minyak" | "pisang" | "susu";
+export type JenisIkon =
+  | "ayam" | "telur" | "tempe" | "ikan" | "tahu" | "udang" | "daging"
+  | "nasi" | "kentang" | "ubi" | "singkong" | "jagung" | "bihun"
+  | "sayur" | "minyak" | "susu"
+  | "pisang" | "jeruk" | "apel" | "semangka" | "pepaya" | "mangga" | "melon" | "jambu";
 export type Takaran = { tangan: string; rumahan: string; gram: string };
 export type BagianPiring = "karbo" | "protein" | "sayur" | "minyak" | "buah";
 export type IsiPiring = {
@@ -68,17 +73,44 @@ export const LAUK = [
   { id: "tempe", nama: "Tempe", bahan: "Tempe", ikon: "tempe", rumahan: { PR1: "4 potong tempe sedang", PR2: "6 potong tempe sedang" }, masak: "kukus, bacem tanpa goreng, atau orek sedikit minyak" },
   { id: "ikan", nama: "Ikan kembung", bahan: "Ikan kembung", ikon: "ikan", rumahan: { PR1: "1 ekor ikan sedang", PR2: "1½–2 ekor ikan sedang" }, masak: "kukus, pepes, atau panggang teflon" },
   { id: "tahu", nama: "Tahu", bahan: "Tahu", ikon: "tahu", rumahan: { PR1: "2 potong tahu besar", PR2: "3 potong tahu besar" }, masak: "kukus, rebus di sup, atau tumis" },
+  { id: "tongkol", nama: "Ikan tongkol", bahan: "Ikan tongkol", ikon: "ikan", rumahan: { PR1: "1 potong tongkol sedang (±100 g)", PR2: "1½–2 potong tongkol sedang" }, masak: "pindang rebus, suwir tumis, atau balado sedikit minyak" },
+  { id: "bandeng", nama: "Ikan bandeng", bahan: "Ikan bandeng", ikon: "ikan", rumahan: { PR1: "1 potong bandeng sedang (±100 g)", PR2: "1½–2 potong bandeng sedang" }, masak: "presto, pepes, atau panggang teflon" },
+  { id: "patin", nama: "Ikan patin", bahan: "Ikan patin", ikon: "ikan", rumahan: { PR1: "1 potong patin sedang (±100 g)", PR2: "1½–2 potong patin sedang" }, masak: "sup kuah kuning, pepes, atau kukus" },
+  { id: "udang", nama: "Udang", bahan: "Udang", ikon: "udang", rumahan: { PR1: "±10 ekor udang sedang (kupas)", PR2: "±15–20 ekor udang sedang" }, masak: "tumis sedikit minyak, rebus, atau sup" },
+  { id: "sapi", nama: "Daging sapi (tanpa lemak)", bahan: "Daging sapi", ikon: "daging", rumahan: { PR1: "3 potong daging sedang", PR2: "4–6 potong daging sedang" }, masak: "semur tanpa santan, sup, atau tumis" },
 ] as const satisfies readonly { id: string; nama: string; bahan: string; ikon: JenisIkon; rumahan: Record<KodePR, string>; masak: string }[];
 export type Lauk = (typeof LAUK)[number];
 
 /** Variasi sayur di jadwal makan (nama bahan di data). */
-export const SAYUR = ["Bayam", "Kangkung", "Sawi", "Wortel", "Kol"] as const;
+export const SAYUR = ["Bayam", "Kangkung", "Sawi", "Wortel", "Kol", "Buncis", "Kacang panjang", "Labu siam", "Terong", "Taoge", "Daun singkong"] as const;
 
-/** Pengganti nasi dengan energi setara 1 kepalan nasi (175 kkal), dihitung dari data gizi. */
-export const PENGGANTI_KARBO = [
-  { nama: "Kentang rebus", ikon: "kentang" as JenisIkon, gramPerBuah: 105, satuan: "buah sedang", sumber: "bahan:Kentang" },
-  { nama: "Ubi kukus", ikon: "ubi" as JenisIkon, gramPerBuah: 150, satuan: "buah sedang", sumber: "camilan:ubi" },
-];
+/**
+ * Sumber karbohidrat yang bisa menggantikan nasi, setara energi (1 kepalan = 175 kkal). Berat setara dihitung dari
+ * gizi TKPI; `satuan` = ukuran rumahan perkiraan (berat bersih) untuk menyebut jumlahnya, null = sebut beratnya saja.
+ */
+export const SUMBER_KARBO = [
+  { id: "nasi", nama: "Nasi putih", bahan: "Nasi", ikon: "nasi", satuan: null, masak: "nasi biasa" },
+  { id: "nasi-merah", nama: "Nasi merah", bahan: "Nasi merah", ikon: "nasi", satuan: { nama: "sdm", gram: 100 / 6 }, masak: "dimasak seperti nasi biasa, airnya sedikit lebih banyak" },
+  { id: "kentang", nama: "Kentang", bahan: "Kentang", ikon: "kentang", satuan: { nama: "buah sedang", gram: 105 }, masak: "rebus, kukus, atau panggang tanpa minyak" },
+  { id: "ubi", nama: "Ubi jalar", bahan: "Ubi jalar", ikon: "ubi", satuan: { nama: "buah sedang", gram: 135 }, masak: "kukus atau rebus" },
+  { id: "singkong", nama: "Singkong", bahan: "Singkong", ikon: "singkong", satuan: { nama: "potong sedang", gram: 80 }, masak: "rebus atau kukus (bukan digoreng)" },
+  { id: "jagung", nama: "Jagung rebus", bahan: "Jagung", ikon: "jagung", satuan: null, masak: "rebus, dipipil" },
+  { id: "bihun", nama: "Bihun", bahan: "Bihun", ikon: "bihun", satuan: null, masak: "rebus/seduh, jadi bihun kuah atau goreng sedikit minyak (berat kering)" },
+] as const satisfies readonly { id: string; nama: string; bahan: string; ikon: JenisIkon; satuan: { nama: string; gram: number } | null; masak: string }[];
+export type SumberKarbo = (typeof SUMBER_KARBO)[number];
+
+/** Buah 1 kepalan (±100 g) sehari, bergiliran per hari. */
+export const BUAH = [
+  { id: "pisang", nama: "Pisang", bahan: "Pisang", ikon: "pisang", rumahan: "1 buah pisang sedang" },
+  { id: "pepaya", nama: "Pepaya", bahan: "Pepaya", ikon: "pepaya", rumahan: "1 potong pepaya sebesar kepalan" },
+  { id: "jeruk", nama: "Jeruk", bahan: "Jeruk", ikon: "jeruk", rumahan: "1 buah jeruk sedang" },
+  { id: "apel", nama: "Apel", bahan: "Apel", ikon: "apel", rumahan: "1 buah apel kecil" },
+  { id: "semangka", nama: "Semangka", bahan: "Semangka", ikon: "semangka", rumahan: "1 potong semangka sebesar kepalan" },
+  { id: "mangga", nama: "Mangga", bahan: "Mangga", ikon: "mangga", rumahan: "1 potong mangga sebesar kepalan" },
+  { id: "melon", nama: "Melon", bahan: "Melon", ikon: "melon", rumahan: "1 potong melon sebesar kepalan" },
+  { id: "jambu", nama: "Jambu biji", bahan: "Jambu biji", ikon: "jambu", rumahan: "1 buah jambu biji kecil" },
+] as const satisfies readonly { id: string; nama: string; bahan: string; ikon: JenisIkon; rumahan: string }[];
+export type Buah = (typeof BUAH)[number];
 
 // ---------------------------------------------------------------- data gizi
 type GiziPer100 = { energi: number; protein: number };
@@ -91,23 +123,60 @@ export function giziBahan(bahan: BahanKB[], nama: string): GiziPer100 {
 }
 const hitung = (g: GiziPer100, gram: number) => ({ energi: Math.round((g.energi * gram) / 100), protein: Math.round((g.protein * gram) / 10) / 10 });
 
-export function giziPenggantiKarbo(bahan: BahanKB[]) {
-  return PENGGANTI_KARBO.map((p) => {
-    const per100 = p.sumber.startsWith("bahan:")
-      ? giziBahan(bahan, p.sumber.slice(6))
-      : (() => { const c = CAMILAN.find((x) => x.id === p.sumber.slice(8))!; return { energi: c.energi / 1.5, protein: c.protein / 1.5 }; })(); // ubi: 150 g
-    const gram = per100.energi > 0 ? Math.round(((KKAL_PER_KEPALAN / per100.energi) * 100) / 5) * 5 : 0;
-    return { ...p, gram, buah: Math.round((gram / p.gramPerBuah) * 2) / 2 };
+/** Berat (g) sumber karbo yang setara `kepalan` kepalan nasi (energi sama), dibulatkan ke 5 g. */
+export function gramSetara(bahan: BahanKB[], k: SumberKarbo, kepalan: number) {
+  if (k.id === "nasi") return kepalan * GRAM_PER_KEPALAN;
+  const e = giziBahan(bahan, k.bahan).energi;
+  return e > 0 ? Math.max(5, Math.round(((KKAL_PER_KEPALAN * kepalan) / e) * 100 / 5) * 5) : 0;
+}
+const namaKecil = (k: SumberKarbo) => (k.id === "nasi" ? "nasi" : k.nama.toLowerCase());
+/** Takaran rumahan sumber karbo untuk berat tertentu, mis. "±1 buah sedang kentang" atau "±115 g jagung rebus". */
+function rumahanKarbo(k: SumberKarbo, gram: number) {
+  if (k.id === "nasi") return `${Math.round(gram / (100 / 6))} sdm nasi`;
+  if (!k.satuan) return `±${gram} g ${namaKecil(k)}`;
+  const n = Math.max(0.5, Math.round((gram / k.satuan.gram) * 2) / 2);
+  return `±${pecahan(n)} ${k.satuan.nama} ${namaKecil(k)}`;
+}
+
+/** Takaran penyesuaian karbo n × ½ kepalan (tanda "+" tambahan, "−" pengurangan) memakai sumber karbo waktu makan itu. */
+function takaranKarbo(bahan: BahanKB[], k: SumberKarbo, n: number, tanda: "+" | "−"): Takaran {
+  const gram = gramSetara(bahan, k, n / 2);
+  return {
+    tangan: `${tanda}${pecahan(n / 2)} kepalan ${namaKecil(k)}`,
+    rumahan: `${tanda}${rumahanKarbo(k, gram).replace(/^±/, "")}`,
+    gram: `${tanda}${gram} g ${namaKecil(k)}`,
+  };
+}
+
+/** Semua sumber karbo setara porsi nasi `kepalan` (untuk halaman pilihan & tombol tukar). */
+export function giziSumberKarbo(bahan: BahanKB[], kepalan: number) {
+  return SUMBER_KARBO.map((k) => {
+    const gram = gramSetara(bahan, k, kepalan);
+    return { ...k, gram, rumahan: rumahanKarbo(k, gram), ...hitung(giziBahan(bahan, k.bahan), gram) };
   });
 }
 
+/** Gizi buah per 1 kepalan (±100 g). */
+export function giziBuah(bahan: BahanKB[]) {
+  return BUAH.map((b) => ({ ...b, ...hitung(giziBahan(bahan, b.bahan), GRAM_BUAH) }));
+}
+
 // ---------------------------------------------------------------- isi piring
-export function bagianKarbo(bahan: BahanKB[], kb: KodeKB): IsiPiring {
+/** Karbo 1 porsi. Tanpa `karbo`: nasi putih. Pengganti nasi memakai berat setara energi. */
+export function bagianKarbo(bahan: BahanKB[], kb: KodeKB, karbo: SumberKarbo = SUMBER_KARBO[0]): IsiPiring {
   const k = KARBO[kb];
-  const gram = k.kepalan * GRAM_PER_KEPALAN;
+  if (karbo.id === "nasi") {
+    const gram = k.kepalan * GRAM_PER_KEPALAN;
+    return {
+      bagian: "karbo", kode: kb, judul: "Karbohidrat", isi: "Nasi putih", ikon: "nasi", takaran: k.takaran,
+      energi: Math.round(k.kepalan * KKAL_PER_KEPALAN), protein: hitung(giziBahan(bahan, "Nasi"), gram).protein,
+    };
+  }
+  const gram = gramSetara(bahan, karbo, k.kepalan);
   return {
-    bagian: "karbo", kode: kb, judul: "Karbohidrat", isi: "Nasi putih", ikon: "nasi", takaran: k.takaran,
-    energi: Math.round(k.kepalan * KKAL_PER_KEPALAN), protein: hitung(giziBahan(bahan, "Nasi"), gram).protein,
+    bagian: "karbo", kode: kb, judul: "Karbohidrat", isi: karbo.nama, ikon: karbo.ikon,
+    takaran: { tangan: k.takaran.tangan, rumahan: rumahanKarbo(karbo, gram), gram: `${gram} g ${namaKecil(karbo)}${karbo.id === "bihun" ? " (kering)" : ""}` },
+    ...hitung(giziBahan(bahan, karbo.bahan), gram),
   };
 }
 /** Lauk 1 porsi. Tanpa `lauk`: kartu umum (contoh telur/ayam), energi dihitung dari telur. */
@@ -130,8 +199,12 @@ export function bagianMinyak(lm: KodeLM): IsiPiring {
     energi: Math.round((MINYAK_PER_100G.energi * gram) / 100), protein: 0,
   };
 }
-export function bagianBuah(bahan: BahanKB[]): IsiPiring {
-  return { bagian: "buah", kode: "BH1", judul: "Buah (sehari)", isi: "Pisang", ikon: "pisang", takaran: BUAH_TAKARAN, ...hitung(giziBahan(bahan, "Pisang"), GRAM_BUAH) };
+export function bagianBuah(bahan: BahanKB[], buah: Buah = BUAH[0]): IsiPiring {
+  return {
+    bagian: "buah", kode: "BH1", judul: "Buah (sehari)", isi: buah.nama, ikon: buah.ikon,
+    takaran: { ...BUAH_TAKARAN, rumahan: buah.rumahan, gram: `±100 g ${buah.nama.toLowerCase()}` },
+    ...hitung(giziBahan(bahan, buah.bahan), GRAM_BUAH),
+  };
 }
 
 /** 4 kartu isi piring untuk satu kali makan (contoh lauk: telur, sayur: bayam). */
@@ -156,8 +229,8 @@ const WAKTU_MAKAN: Record<3 | 4 | 5, { waktu: string; jam: string }[]> = {
 
 export const HARI = ["Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu", "Minggu"] as const;
 
-/** Pilihan pengguna untuk jadwal: hari (0 = Senin … 6 = Minggu) dan lauk pengganti per waktu makan (id LAUK). */
-export type PilihanJadwal = { hari?: number; lauk?: (string | null | undefined)[] };
+/** Pilihan pengguna untuk jadwal: hari (0 = Senin … 6 = Minggu), lauk & karbo pengganti per waktu makan (id). */
+export type PilihanJadwal = { hari?: number; lauk?: (string | null | undefined)[]; karbo?: (string | null | undefined)[] };
 
 export type WaktuMakan = {
   waktu: string;
@@ -165,6 +238,7 @@ export type WaktuMakan = {
   lauk: Lauk;
   laukAsal: Lauk["id"]; // lauk bawaan giliran hari itu
   ditukar: boolean; // true jika pengguna memilih lauk lain
+  karbo: SumberKarbo; // nasi putih kecuali ditukar
   isi: IsiPiring[]; // porsi dasar hasil inferensi: karbo, protein, sayur, minyak
   energi: number; // porsi dasar saja
   protein: number;
@@ -181,8 +255,9 @@ export function susunJadwal(bp: BasisPengetahuan, paket: Paket, pilih: PilihanJa
     const asal = LAUK[(geser + i) % LAUK.length];
     const ganti = LAUK.find((l) => l.id === pilih.lauk?.[i]);
     const lauk = ganti ?? asal;
-    const isi = [bagianKarbo(bp.bahan, paket.kb), bagianProtein(bp.bahan, paket.pr, lauk), bagianSayur(bp.bahan, SAYUR[(geser + i) % SAYUR.length]), bagianMinyak(paket.lm)];
-    return { ...w, lauk, laukAsal: asal.id, ditukar: lauk.id !== asal.id, isi, tambahan: [] as IsiPiring[], energi: isi.reduce((t, x) => t + x.energi, 0), protein: Math.round(isi.reduce((t, x) => t + x.protein, 0) * 10) / 10 };
+    const karbo = SUMBER_KARBO.find((k) => k.id === pilih.karbo?.[i]) ?? SUMBER_KARBO[0];
+    const isi = [bagianKarbo(bp.bahan, paket.kb, karbo), bagianProtein(bp.bahan, paket.pr, lauk), bagianSayur(bp.bahan, SAYUR[(geser + i) % SAYUR.length]), bagianMinyak(paket.lm)];
+    return { ...w, lauk, laukAsal: asal.id, ditukar: lauk.id !== asal.id, karbo, isi, tambahan: [] as IsiPiring[], energi: isi.reduce((t, x) => t + x.energi, 0), protein: Math.round(isi.reduce((t, x) => t + x.protein, 0) * 10) / 10 };
   });
 }
 
@@ -192,6 +267,7 @@ export type RencanaHarian = {
   hari: number; // 0 = Senin … 6 = Minggu
   jadwal: WaktuMakan[];
   pilihanLauk: { id: Lauk["id"]; nama: string; ikon: JenisIkon; energi: number; protein: number }[]; // gizi 1 porsi lauk sesuai PR
+  pilihanKarbo: { id: SumberKarbo["id"]; nama: string; ikon: JenisIkon; energi: number; protein: number }[]; // setara porsi KB
   buah: IsiPiring;
   totalPiring: { energi: number; protein: number }; // semua waktu makan + buah
   jenisCamilan: JenisCamilan;
@@ -214,7 +290,8 @@ export function rencanaHarian(
 ): RencanaHarian {
   const jadwal = susunJadwal(bp, paket, pilih);
   const pilihanLauk = giziLauk(bp.bahan, paket.pr).map(({ id, nama, ikon, energi, protein }) => ({ id, nama, ikon, energi, protein }));
-  const buah = bagianBuah(bp.bahan);
+  const buah = bagianBuah(bp.bahan, BUAH[hariValid(pilih.hari) % BUAH.length]);
+  const pilihanKarbo = giziSumberKarbo(bp.bahan, KARBO[paket.kb].kepalan).map(({ id, nama, ikon, energi, protein }) => ({ id, nama, ikon, energi, protein }));
   const totalPiring = {
     energi: jadwal.reduce((s, m) => s + m.energi, 0) + buah.energi,
     protein: Math.round((jadwal.reduce((s, m) => s + m.protein, 0) + buah.protein) * 10) / 10,
@@ -265,7 +342,7 @@ export function rencanaHarian(
   if (diKurangi.length)
     saran.push({
       jenis: "pengurangan",
-      teks: `Porsi dasar melebihi targetmu, jadi nasi dikurangi di ${gabung(diKurangi.map((m) => m.waktu.toLowerCase()))} (sudah dihitung di total).`,
+      teks: `Porsi dasar melebihi targetmu, jadi nasi/karbohidrat dikurangi di ${gabung(diKurangi.map((m) => m.waktu.toLowerCase()))} (sudah dihitung di total).`,
     });
   if (diTambah.length)
     saran.push({
@@ -306,7 +383,7 @@ export function rencanaHarian(
     saran.push({ jenis: "protein", teks: `Protein masih kurang ±${Math.ceil(kurangProtein)} g dari target ${t.targetProtein} g. Tambahkan sumber protein di bawah, atau naikkan lauk sedikit di salah satu waktu makan.` });
   }
 
-  return { hari: hariValid(pilih.hari), jadwal, pilihanLauk, buah, totalPiring, jenisCamilan, camilan, tambahan, pengurangan, total: { energi, protein }, proteinTambahan, saran };
+  return { hari: hariValid(pilih.hari), jadwal, pilihanLauk, pilihanKarbo, buah, totalPiring, jenisCamilan, camilan, tambahan, pengurangan, total: { energi, protein }, proteinTambahan, saran };
 }
 
 const gabung = (x: string[]) => (x.length < 2 ? x.join("") : `${x.slice(0, -1).join(", ")} dan ${x[x.length - 1]}`);
@@ -342,8 +419,8 @@ function tambahPorsi(
     if (nasi[i]) {
       const n = nasi[i];
       const isi: IsiPiring = {
-        bagian: "karbo", kode: "+", judul: "Tambahan nasi", isi: "Nasi putih", ikon: "nasi",
-        takaran: { tangan: `+${pecahan(n / 2)} kepalan nasi`, rumahan: `+${3 * n} sdm nasi`, gram: `+${(GRAM_PER_KEPALAN / 2) * n} g nasi` },
+        bagian: "karbo", kode: "+", judul: "Tambahan karbohidrat", isi: m.karbo.nama, ikon: m.karbo.ikon,
+        takaran: takaranKarbo(bahan, m.karbo, n, "+"),
         energi: Math.round(n * setengahNasi.energi), protein: Math.round(n * setengahNasi.protein * 10) / 10,
       };
       m.tambahan.push(isi);
@@ -387,8 +464,8 @@ function kurangiPorsi(
     const n = kurang[i];
     if (!n) return;
     const x: IsiPiring = {
-      bagian: "karbo", kode: "-", judul: "Nasi dikurangi", isi: "Nasi putih", ikon: "nasi",
-      takaran: { tangan: `−${pecahan(n / 2)} kepalan nasi`, rumahan: `−${3 * n} sdm nasi`, gram: `−${(GRAM_PER_KEPALAN / 2) * n} g nasi` },
+      bagian: "karbo", kode: "-", judul: "Karbohidrat dikurangi", isi: m.karbo.nama, ikon: m.karbo.ikon,
+      takaran: takaranKarbo(bahan, m.karbo, n, "−"),
       energi: -Math.round(n * setengah.energi), protein: -Math.round(n * setengah.protein * 10) / 10,
     };
     m.tambahan.push(x);

@@ -14,7 +14,7 @@ Nama di tampilan "Kepalin". Folder, nama package, dan database TETAP `mealmate` 
 
 ## Perintah
 - `npm run dev` – jalankan aplikasi (http://localhost:3000, admin di /admin, password `ADMIN_PASSWORD` di .env)
-- `npm run test:engine` – 36 pengujian (contoh slide, contoh penelusuran P/20/58/158/rendah/diet/4x/X0 → P2, skenario), wajib lulus setelah mengubah `lib/engine`
+- `npm run test:engine` – 39 pengujian (contoh slide, contoh penelusuran P/20/58/158/rendah/diet/4x/X0 → P2, skenario), wajib lulus setelah mengubah `lib/engine`
 - `npm run audit:engine` – 162 kombinasi premis + 25.920 kombinasi input (Queue Q vs closure, tepat satu P, konsistensi strategi)
 - `npm run build` – cek type & build
 - `npm run setup` (= db:push + db:seed) – setelah mengubah `prisma/schema.prisma` atau `prisma/data.ts`
@@ -58,7 +58,9 @@ Jangan ganti engine ke pendekatan lain (filter biasa, skor, dsb.) tanpa diminta.
   Semua animasi mati saat `prefers-reduced-motion`.
 
 ## Catatan
-- Gizi bahan dari TKPI 2017; dada ayam dari USDA, mi instan dari label. 1 kepalan nasi = 100 g = 175 kkal (Permenkes 41/2014).
+- Gizi bahan dari TKPI 2017 (45 bahan, dicek ke PDF TKPI 2017; JANGAN mengarang angka gizi, lele/nila/brokoli/oat/roti tidak
+  terbaca di TKPI jadi tidak dipakai); dada ayam dari USDA, mi instan dari label. Pilihan karbo/lauk/sayur/buah di `lib/engine/porsi.ts`
+  (SUMBER_KARBO setara 175 kkal per kepalan, LAUK, SAYUR, BUAH). 1 kepalan nasi = 100 g = 175 kkal (Permenkes 41/2014).
 - Sumber pakar: dr. Fiastuti Witjaksono, Ade Rai, dr. Igus Ulfa Yaze; studi Helms 2014, Morton 2018, Jäger 2017, Gibson 2016, Iraki 2019;
   pedoman Permenkes 41/2014, TKPI 2017, WHO 2020. JANGAN mengarang link; video "Dunia Ade Rai" masih "[link video menyusul]".
 - Jangan tulis nilai rahasia asli (password, dsb.) ke file mana pun.

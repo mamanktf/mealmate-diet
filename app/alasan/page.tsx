@@ -6,8 +6,7 @@ import { redirect } from "next/navigation";
 import { ChevronLeft, Clock, ExternalLink } from "lucide-react";
 import { Footer, Navbar } from "@/components/Navbar";
 import { IkonMakanan } from "@/components/IkonMakanan";
-import { CAMILAN } from "@/lib/engine/camilan";
-import { giziBahan, giziLauk, giziPenggantiKarbo, KARBO, SAYUR, SAYUR_TAKARAN, type JenisIkon } from "@/lib/engine/porsi";
+import { giziBahan, giziBuah, giziLauk, giziSumberKarbo, KARBO, SAYUR, SAYUR_TAKARAN } from "@/lib/engine/porsi";
 import { PETA_SUMBER } from "@/lib/engine/sumber";
 import { bacaInput, keQuery } from "@/lib/query";
 import { cariRekomendasi } from "@/lib/rekomendasi";
@@ -25,8 +24,6 @@ const JUDUL_KELOMPOK: Record<string, string> = {
   Olahraga: "Olahraga",
   "Paket porsi": "Isi piring akhir",
 };
-const BUAH = ["pisang", "jeruk", "pepaya", "apel", "semangka"];
-const IKON_BUAH: Partial<Record<string, JenisIkon>> = { pisang: "pisang" };
 
 export default async function AlasanPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const sp = await searchParams;
@@ -38,7 +35,8 @@ export default async function AlasanPage({ searchParams }: { searchParams: Promi
 
   const lauk = giziLauk(bp.bahan, paket.pr);
   const kepalan = KARBO[paket.kb].kepalan;
-  const pengganti = giziPenggantiKarbo(bp.bahan);
+  const karbo = giziSumberKarbo(bp.bahan, kepalan);
+  const buah = giziBuah(bp.bahan);
   const sayur = SAYUR.map((n) => ({ nama: n, ...giziBahan(bp.bahan, n) }));
   const ideMasakan = (namaBahan: string) => bp.menus.filter((m) => m.bahan.some((b) => b.peran === "utama" && b.nama === namaBahan));
   const kelompok = [...new Set(hasil.alasan.map((a) => a.kelompok))];
@@ -92,23 +90,20 @@ export default async function AlasanPage({ searchParams }: { searchParams: Promi
 
         <div className="mt-8 grid gap-6 md:grid-cols-2">
           <section>
-            <h2 className="text-lg font-extrabold">Pengganti nasi</h2>
-            <p className="mt-1 text-sm text-muted">Setara energi dengan nasimu ({KARBO[paket.kb].takaran.tangan}, ±{Math.round(kepalan * 175)} kkal).</p>
+            <h2 className="text-lg font-extrabold">Nasi & penggantinya</h2>
+            <p className="mt-1 text-sm text-muted">Semua setara energi dengan nasimu ({KARBO[paket.kb].takaran.tangan}, ±{Math.round(kepalan * 175)} kkal). Bisa ditukar per waktu makan di jadwal.</p>
             <ul className="mt-3 space-y-2">
-              <li className="flex items-center gap-3 rounded-2xl border border-line bg-white p-3">
-                <IkonMakanan jenis="nasi" className="size-10 shrink-0" />
-                <span className="min-w-0 flex-1 text-[13px]"><b className="block text-sm">Nasi putih</b>{KARBO[paket.kb].takaran.rumahan} · {KARBO[paket.kb].takaran.gram}</span>
-              </li>
-              {pengganti.map((g) => {
-                const gram = Math.round((g.gram * kepalan) / 5) * 5;
-                const buah = Math.round((gram / g.gramPerBuah) * 2) / 2;
-                return (
-                  <li key={g.nama} className="flex items-center gap-3 rounded-2xl border border-line bg-white p-3">
-                    <IkonMakanan jenis={g.ikon} className="size-10 shrink-0" />
-                    <span className="min-w-0 flex-1 text-[13px]"><b className="block text-sm">{g.nama}</b>±{buah.toLocaleString("id-ID")} {g.satuan} · ±{gram} g</span>
-                  </li>
-                );
-              })}
+              {karbo.map((k) => (
+                <li key={k.id} className="flex items-center gap-3 rounded-2xl border border-line bg-white p-3">
+                  <IkonMakanan jenis={k.ikon} className="size-10 shrink-0" />
+                  <span className="min-w-0 flex-1 text-[13px]">
+                    <b className="block text-sm">{k.nama}</b>
+                    {k.id === "nasi" ? `${KARBO[paket.kb].takaran.rumahan} · ${KARBO[paket.kb].takaran.gram}` : `${k.rumahan} · ${k.gram} g${k.id === "bihun" ? " kering" : ""}`}
+                    <span className="block text-xs text-muted">{k.masak}</span>
+                  </span>
+                  <span className="shrink-0 text-right text-xs tabular-nums"><b className="block">{k.energi} kkal</b><span className="text-muted">{k.protein} g protein</span></span>
+                </li>
+              ))}
             </ul>
           </section>
           <section>
@@ -121,10 +116,11 @@ export default async function AlasanPage({ searchParams }: { searchParams: Promi
                 </span>
               ))}
             </div>
+            <p className="mt-4 text-sm font-bold">Buah (1 kepalan ±100 g sehari, bergiliran tiap hari)</p>
             <div className="mt-2 flex flex-wrap gap-1.5">
-              {BUAH.map((id) => CAMILAN.find((c) => c.id === id)).filter((c) => !!c).map((c) => (
-                <span key={c.id} className="inline-flex items-center gap-1.5 rounded-full border border-line bg-white py-1 pr-3 pl-1.5 text-[13px]">
-                  {IKON_BUAH[c.id] ? <IkonMakanan jenis={IKON_BUAH[c.id]!} className="size-6" /> : <span className="emoji text-base">{c.ikon}</span>} {c.nama} <span className="text-xs text-muted">{c.takaran}</span>
+              {buah.map((x) => (
+                <span key={x.id} className="inline-flex items-center gap-1.5 rounded-full border border-line bg-white py-1 pr-3 pl-1 text-[13px]">
+                  <IkonMakanan jenis={x.ikon} className="size-6" /> {x.nama} <span className="text-xs text-muted">{x.energi} kkal</span>
                 </span>
               ))}
             </div>

@@ -31,11 +31,17 @@ const IKON_CAMILAN: Record<string, JenisIkon> = { pisang: "pisang", telur: "telu
 const angka = (n: number) => Math.round(n).toLocaleString("id-ID");
 const HARI = ["Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu", "Minggu"];
 
-/** URL halaman hasil dengan hari & lauk pengganti (kosong = lauk bawaan; koma di akhir dibuang). */
-function hrefJadwal(q: string, hari: number, lauk: (string | null)[]) {
-  const l = lauk.map((x) => x ?? "");
+/** Daftar id per waktu makan untuk URL (kosong = bawaan; koma di akhir dibuang), mis. "telur,,tempe". */
+function daftarUrl(x: (string | null)[]) {
+  const l = x.map((v) => v ?? "");
   while (l.length && !l[l.length - 1]) l.pop();
-  return `/hasil?${q}&hari=${hari + 1}${l.length ? `&lauk=${l.join(",")}` : ""}`;
+  return l.join(",");
+}
+/** URL halaman hasil dengan hari, lauk pengganti, dan karbo pengganti. */
+function hrefJadwal(q: string, hari: number, lauk: (string | null)[] = [], karbo: (string | null)[] = []) {
+  const l = daftarUrl(lauk);
+  const k = daftarUrl(karbo);
+  return `/hasil?${q}&hari=${hari + 1}${l ? `&lauk=${l}` : ""}${k ? `&karbo=${k}` : ""}`;
 }
 
 export function HasilView({ hasil, tabAwal }: Props) {
@@ -131,7 +137,7 @@ function Angka({ label, nilai, satuan, utama }: { label: string; nilai: string; 
 // ------------------------------------------------------------------ Tab Porsi
 function TabPorsi({ hasil, q }: { hasil: HasilKonsultasi; q: string }) {
   const [mode, setMode] = useState<Mode>("tangan");
-  const { rencana, piring, buah, ringkasan: r, input } = hasil;
+  const { rencana, piring, ringkasan: r, input } = hasil;
 
   // ingat pilihan satuan di perangkat ini
   useEffect(() => {
@@ -177,8 +183,8 @@ function TabPorsi({ hasil, q }: { hasil: HasilKonsultasi; q: string }) {
           <div className="mt-2.5 flex items-center gap-3 rounded-2xl border border-dashed border-brand-200 bg-white p-3">
             <span className={`grid size-12 shrink-0 place-items-center rounded-xl ${WARNA_BAGIAN.buah}`}><IkonMakanan jenis="pisang" className="size-9" /></span>
             <p className="min-w-0 flex-1 text-[13px] leading-snug">
-              <b className="block text-sm">+ Buah {buah.takaran[mode]} sehari</b>
-              <span className="text-muted">Pisang, jeruk, pepaya, atau buah lain. ±{buah.energi} kkal.</span>
+              <b className="block text-sm">+ Buah {rencana.buah.takaran[mode]} sehari</b>
+              <span className="text-muted">Hari ini {rencana.buah.isi.toLowerCase()}, atau buah lain sebesar kepalan. ±{rencana.buah.energi} kkal.</span>
             </p>
           </div>
         </section>
@@ -207,8 +213,12 @@ function TabPorsi({ hasil, q }: { hasil: HasilKonsultasi; q: string }) {
                 m={m}
                 mode={mode}
                 garis={i < rencana.jadwal.length - 1 || rencana.camilan.length > 0}
-                pilihan={rencana.pilihanLauk}
-                hrefLauk={(id) => hrefJadwal(q, rencana.hari, rencana.jadwal.map((x, j) => (j === i ? (id === x.laukAsal ? null : id) : x.ditukar ? x.lauk.id : null)))}
+                rencana={rencana}
+                hrefTukar={(jenis, id) => {
+                  const lauk = rencana.jadwal.map((x, j) => (jenis === "lauk" && j === i ? (id === x.laukAsal ? null : id) : x.ditukar ? x.lauk.id : null));
+                  const karbo = rencana.jadwal.map((x, j) => (jenis === "karbo" && j === i ? (id === "nasi" ? null : id) : x.karbo.id === "nasi" ? null : x.karbo.id));
+                  return hrefJadwal(q, rencana.hari, lauk, karbo);
+                }}
               />
             ))}
             {rencana.camilan.length > 0 && (
@@ -293,7 +303,7 @@ function KartuPiring({ b, mode }: { b: IsiPiring; mode: Mode }) {
       <div className="min-w-0">
         <p className="text-[11px] font-bold tracking-wide text-muted uppercase">{b.judul}</p>
         <p className="mt-0.5 text-[15px] leading-snug font-extrabold sm:text-base">{b.takaran[mode]}</p>
-        <p className="mt-0.5 truncate text-xs text-muted">{b.bagian === "protein" ? "telur, ayam, tempe, ikan, tahu" : b.isi.toLowerCase()} · ±{b.energi} kkal</p>
+        <p className="mt-0.5 truncate text-xs text-muted">{b.bagian === "protein" ? "telur, ayam, ikan, tempe, tahu, dll." : b.bagian === "karbo" ? "nasi, kentang, ubi, jagung, dll." : b.isi.toLowerCase()} · ±{b.energi} kkal</p>
       </div>
     </div>
   );
@@ -301,7 +311,7 @@ function KartuPiring({ b, mode }: { b: IsiPiring; mode: Mode }) {
 
 /** Teks singkat satu bagian piring sesuai satuan yang dipilih, mis. "½ kepalan nasi" / "3 sdm nasi" / "50 g nasi". */
 function singkat(b: IsiPiring, mode: Mode, lauk: string) {
-  const nama = b.bagian === "karbo" ? "nasi" : b.bagian === "protein" ? lauk : b.bagian === "sayur" ? b.isi.toLowerCase() : "minyak";
+  const nama = b.bagian === "karbo" ? (b.isi === "Nasi putih" ? "nasi" : b.isi.toLowerCase()) : b.bagian === "protein" ? lauk : b.bagian === "sayur" ? b.isi.toLowerCase() : "minyak";
   const t = b.takaran[mode];
   if (mode === "tangan") return `${t.replace(" tangan", "").replace(" (tanpa jari)", "").replace(" terbuka", "")} ${nama}`;
   if (mode === "gram") return `${t.split(" ").slice(0, 2).join(" ")} ${nama}`;
@@ -310,10 +320,15 @@ function singkat(b: IsiPiring, mode: Mode, lauk: string) {
   return t;
 }
 
-type BarisProps = { m: WaktuMakan; mode: Mode; garis: boolean; pilihan: RencanaHarian["pilihanLauk"]; hrefLauk: (id: string) => string };
+type BarisProps = {
+  m: WaktuMakan; mode: Mode; garis: boolean;
+  rencana: RencanaHarian;
+  hrefTukar: (jenis: "lauk" | "karbo", id: string) => string;
+};
 
-function BarisJadwal({ m, mode, garis, pilihan, hrefLauk }: BarisProps) {
-  const asal = pilihan.find((l) => l.id === m.laukAsal);
+function BarisJadwal({ m, mode, garis, rencana, hrefTukar }: BarisProps) {
+  const asal = rencana.pilihanLauk.find((l) => l.id === m.laukAsal);
+  const karboDitukar = m.karbo.id !== "nasi";
   return (
     <li className="relative flex gap-3 pb-3">
       {garis && <span className="absolute top-10 bottom-0 left-[21px] w-0.5 bg-line" />}
@@ -325,7 +340,7 @@ function BarisJadwal({ m, mode, garis, pilihan, hrefLauk }: BarisProps) {
           <p className="text-[11px] font-bold tracking-wide text-brand-600 uppercase">{m.waktu}</p>
           <p className="text-[13px] leading-snug">
             {m.isi.map((b, i) => (
-              <span key={b.bagian}>{i > 0 && <span className="text-muted"> · </span>}<span className={b.bagian === "protein" ? "font-bold" : ""}>{singkat(b, mode, m.lauk.id)}</span></span>
+              <span key={b.bagian}>{i > 0 && <span className="text-muted"> · </span>}<span className={b.bagian === "protein" || (b.bagian === "karbo" && karboDitukar) ? "font-bold" : ""}>{singkat(b, mode, m.lauk.nama.split(" (")[0].toLowerCase())}</span></span>
             ))}
           </p>
           {m.tambahan.length > 0 && (
@@ -334,7 +349,7 @@ function BarisJadwal({ m, mode, garis, pilihan, hrefLauk }: BarisProps) {
                 <span
                   key={x.bagian + x.kode}
                   className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${x.kode === "-" ? "bg-sky-50 text-sky-600" : "bg-lime-soft text-lime-700"}`}
-                  title={x.kode === "-" ? "Nasi dikurangi agar total tidak melebihi targetmu" : "Porsi tambahan agar total sesuai targetmu"}
+                  title={x.kode === "-" ? "Dikurangi agar total tidak melebihi targetmu" : "Porsi tambahan agar total sesuai targetmu"}
                 >
                   {x.takaran[mode]} {x.kode === "-" ? "(dikurangi)" : "tambahan"}
                 </span>
@@ -349,34 +364,53 @@ function BarisJadwal({ m, mode, garis, pilihan, hrefLauk }: BarisProps) {
       </div>
       <details className="group mt-2 border-t border-line pt-2">
         <summary className="flex cursor-pointer list-none items-center gap-1.5 text-xs font-semibold text-brand-600 hover:text-brand-800 [&::-webkit-details-marker]:hidden">
-          <RefreshCw className="size-3.5" /> Tukar lauk
-          {m.ditukar && <span className="rounded-full bg-lime-soft px-2 py-0.5 text-[11px] text-lime-700">ditukar</span>}
+          <RefreshCw className="size-3.5" /> Tukar nasi / lauk
+          {(m.ditukar || karboDitukar) && <span className="rounded-full bg-lime-soft px-2 py-0.5 text-[11px] text-lime-700">ditukar</span>}
         </summary>
-        <div className="mt-2 flex flex-wrap gap-1.5">
-          {pilihan.map((l) => {
-            const aktif = l.id === m.lauk.id;
-            return (
-              <Link
-                key={l.id}
-                href={hrefLauk(l.id)}
-                scroll={false}
-                aria-current={aktif ? "true" : undefined}
-                className={`inline-flex items-center gap-1.5 rounded-full border py-1 pr-2.5 pl-1 text-xs transition ${aktif ? "border-hutan bg-hutan font-bold text-lime" : "border-line bg-cream hover:border-brand-300"}`}
-              >
-                <IkonMakanan jenis={l.ikon} className="size-6" />
-                {l.nama.split(" (")[0]} <span className={aktif ? "text-lime/80" : "text-muted"}>{l.energi} kkal</span>
+        <PilihanTukar judul="Karbohidrat (setara porsimu)" pilihan={rencana.pilihanKarbo} aktif={m.karbo.id} href={(id) => hrefTukar("karbo", id)} />
+        <PilihanTukar judul="Lauk" pilihan={rencana.pilihanLauk} aktif={m.lauk.id} href={(id) => hrefTukar("lauk", id)} />
+        {(m.ditukar || karboDitukar) && (
+          <p className="mt-2 flex flex-wrap gap-x-3 gap-y-1">
+            {karboDitukar && (
+              <Link href={hrefTukar("karbo", "nasi")} scroll={false} className="inline-flex items-center gap-1 text-xs text-muted hover:text-ink">
+                <RotateCcw className="size-3" /> Kembali ke nasi putih
               </Link>
-            );
-          })}
-        </div>
-        {m.ditukar && asal && (
-          <Link href={hrefLauk(asal.id)} scroll={false} className="mt-2 inline-flex items-center gap-1 text-xs text-muted hover:text-ink">
-            <RotateCcw className="size-3" /> Kembalikan ke {asal.nama.split(" (")[0].toLowerCase()}
-          </Link>
+            )}
+            {m.ditukar && asal && (
+              <Link href={hrefTukar("lauk", asal.id)} scroll={false} className="inline-flex items-center gap-1 text-xs text-muted hover:text-ink">
+                <RotateCcw className="size-3" /> Kembali ke {asal.nama.split(" (")[0].toLowerCase()}
+              </Link>
+            )}
+          </p>
         )}
       </details>
       </div>
     </li>
+  );
+}
+
+function PilihanTukar({ judul, pilihan, aktif, href }: { judul: string; pilihan: { id: string; nama: string; ikon: JenisIkon; energi: number }[]; aktif: string; href: (id: string) => string }) {
+  return (
+    <div className="mt-2">
+      <p className="text-[11px] font-bold tracking-wide text-muted uppercase">{judul}</p>
+      <div className="mt-1 flex flex-wrap gap-1.5">
+        {pilihan.map((l) => {
+          const dipilih = l.id === aktif;
+          return (
+            <Link
+              key={l.id}
+              href={href(l.id)}
+              scroll={false}
+              aria-current={dipilih ? "true" : undefined}
+              className={`inline-flex items-center gap-1.5 rounded-full border py-1 pr-2.5 pl-1 text-xs transition ${dipilih ? "border-hutan bg-hutan font-bold text-lime" : "border-line bg-cream hover:border-brand-300"}`}
+            >
+              <IkonMakanan jenis={l.ikon} className="size-6" />
+              {l.nama.split(" (")[0]} <span className={dipilih ? "text-lime/80" : "text-muted"}>{l.energi} kkal</span>
+            </Link>
+          );
+        })}
+      </div>
+    </div>
   );
 }
 

@@ -63,7 +63,7 @@ Jalankan `npm run setup` agar struktur tabel `bahan`/`menu` terbaru dan data con
 ### Menguji mesin inferensi
 
 ```bash
-npm run test:engine    # 36 pengujian: contoh slide, contoh penelusuran lengkap, skenario porsi, rencana, jadwal, olahraga
+npm run test:engine    # 39 pengujian: contoh slide, contoh penelusuran lengkap, skenario porsi, rencana, jadwal, olahraga
 npm run audit:engine   # 162 kombinasi premis + 25.920 kombinasi input: Queue Q vs closure, tepat satu paket P, dll.
 npm run build          # cek type & build
 ```
@@ -156,7 +156,12 @@ Daftar lengkap ada di halaman `/sumber` dan `lib/engine/sumber.ts`. Setiap rule 
 
 ## Catatan data
 
-- Nilai gizi bahan dari **TKPI 2017**, kecuali dada ayam (USDA) dan mi instan (label kemasan).
+- Nilai gizi bahan dari **TKPI 2017** (45 bahan, kode TKPI di kolom `sumber_gizi`, dicek ulang ke PDF TKPI 2017 Kemenkes),
+  kecuali dada ayam (USDA) dan mi instan (label kemasan).
+- Pilihan di aplikasi: 7 sumber karbohidrat (nasi putih/merah, kentang, ubi jalar, singkong, jagung, bihun; setara
+  energi 1 kepalan nasi = 175 kkal), 10 lauk (telur, ayam, tempe, tahu, ikan kembung/tongkol/bandeng/patin, udang,
+  daging sapi), 11 sayur, 8 buah. Karbo & lauk bisa ditukar per waktu makan (`?karbo=` / `?lauk=`); sayur & buah
+  bergiliran per hari. Ukuran porsi tetap hasil rule.
 - 1 kepalan nasi = 100 g = 175 kkal (Permenkes 41/2014).
 - Ukuran tangan adalah perkiraan: tiap orang ukuran tangannya berbeda (lihat bagian Keterbatasan di `/sumber`).
 - **Harga masih perkiraan.**
