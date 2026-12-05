@@ -5,7 +5,7 @@ import Link from "next/link";
 import { Plus, Trash2 } from "lucide-react";
 import { simpanMenu } from "@/app/admin/actions";
 import { giziMenu } from "@/lib/engine/gizi";
-import { kelasEnergi, type BahanKB } from "@/lib/engine/basis-pengetahuan";
+import type { BahanKB } from "@/lib/engine/basis-pengetahuan";
 import { rupiah } from "@/lib/format";
 import { Pesan } from "./ui";
 
@@ -49,7 +49,6 @@ export function MenuForm({ awal, daftarBahan }: { awal: MenuAwal; daftarBahan: B
       return d ? [{ ...d, bahanId: d.id, jumlah: Number(b.jumlah.replace(",", ".")) || 0, peran: b.peran }] : [];
     }),
   });
-  const kelas = kelasEnergi(gizi.energi);
 
   return (
     <form action={action} className="space-y-8">
@@ -170,9 +169,7 @@ export function MenuForm({ awal, daftarBahan }: { awal: MenuAwal; daftarBahan: B
           <p className="mt-1 text-sm">
             <b className="text-lg">{gizi.energi} kkal</b> · protein {gizi.protein} g · lemak {gizi.lemak} g · karbo {gizi.karbo} g
           </p>
-          <p className="mt-1 text-xs text-muted">
-            Kelas energi <b className="text-ink">{kelas.label}</b> ({kelas.kode}) → {kelas.kode === "H1" ? "cocok untuk cutting & jaga berat" : kelas.kode === "H2" ? "cocok untuk semua tujuan" : "cocok untuk bulking & jaga berat"}
-          </p>
+          <p className="mt-1 text-xs text-muted">Menu dipakai sebagai ide masakan di halaman pilihan lauk (tidak memengaruhi rule porsi).</p>
         </div>
       </section>
 

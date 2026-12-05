@@ -11,7 +11,7 @@ const gagal = (t: string, solusi: string) => {
 };
 
 async function main() {
-  console.log("\nPemeriksaan MealMate\n");
+  console.log("\nPemeriksaan Kepalin\n");
 
   // 1. File .env
   const lokasi = join(process.cwd(), ".env");

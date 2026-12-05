@@ -18,7 +18,7 @@ export default async function AdminBahan({ searchParams }: Props) {
     <>
       <JudulHalaman
         judul="Data Bahan"
-        sub="Kelas harga menentukan budget minimal untuk membeli bahan (rule S1–S3). Gizi per 100 g (TKPI) dipakai untuk menghitung energi menu (rule H1–H3)."
+        sub="Gizi per 100 g (TKPI) dipakai untuk menghitung kalori & protein porsi (lauk, nasi, sayur, buah) setelah inferensi. Nama bahan Nasi, Telur, Ayam, Tempe, Ikan kembung, Tahu, Pisang, dan sayur dipakai sebagai acuan."
         aksi={<Link href="/admin/bahan/baru" className="btn-primary btn-md"><Plus className="size-4" />Tambah bahan</Link>}
       />
       <Pesan pesan={pesan} error={error} />

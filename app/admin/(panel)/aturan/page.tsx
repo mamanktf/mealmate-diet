@@ -3,60 +3,67 @@ import { Cpu } from "lucide-react";
 import { JudulHalaman } from "@/components/admin/ui";
 import { PohonRule } from "@/components/admin/PohonRule";
 import { tulisRule } from "@/lib/engine/forward-chaining";
-import { pohonRule } from "@/lib/engine/basis-pengetahuan";
+import { KELOMPOK, pohonRule, type JenisFakta } from "@/lib/engine/basis-pengetahuan";
+import { PETA_SUMBER } from "@/lib/engine/sumber";
 import { ambilBasisPengetahuan } from "@/lib/data";
 
-const JENIS = [
-  { j: "G", judul: "Premis: tujuan", warna: "bg-sun-100 text-sun-700" },
-  { j: "I", judul: "Premis: kategori IMT (dihitung)", warna: "bg-sun-100 text-sun-700" },
-  { j: "L", judul: "Premis: tingkat aktivitas", warna: "bg-sun-100 text-sun-700" },
-  { j: "A", judul: "Premis: bahan tersedia", warna: "bg-sun-100 text-sun-700" },
-  { j: "B", judul: "Premis: belanja & budget", warna: "bg-sun-100 text-sun-700" },
-  { j: "W", judul: "Premis: waktu masak", warna: "bg-sun-100 text-sun-700" },
-  { j: "Z", judul: "Subgoal: rule pengaman", warna: "bg-brand-50 text-brand-800" },
-  { j: "D", judul: "Subgoal: strategi gizi", warna: "bg-brand-50 text-brand-800" },
-  { j: "H", judul: "Subgoal: kelas energi menu", warna: "bg-brand-50 text-brand-800" },
-  { j: "O", judul: "Konklusi: program olahraga", warna: "bg-brand-600 text-white" },
-  { j: "C", judul: "Konklusi: jenis camilan", warna: "bg-brand-600 text-white" },
-  { j: "S", judul: "Subgoal: kemampuan belanja", warna: "bg-brand-50 text-brand-800" },
-  { j: "T", judul: "Subgoal: kecukupan waktu", warna: "bg-brand-50 text-brand-800" },
-  { j: "K", judul: "Subgoal: bahan bisa didapat", warna: "bg-brand-50 text-brand-800" },
-  { j: "P", judul: "Konklusi: menu", warna: "bg-brand-600 text-white" },
-] as const;
+const PREMIS = "bg-sun-100 text-sun-700";
+const SUBGOAL = "bg-brand-50 text-brand-800";
+const KONKLUSI = "bg-hutan text-lime";
+const JENIS: { j: JenisFakta; judul: string; warna: string }[] = [
+  { j: "G", judul: "Premis: program", warna: PREMIS },
+  { j: "I", judul: "Premis: kategori IMT (dihitung)", warna: PREMIS },
+  { j: "L", judul: "Premis: tingkat aktivitas", warna: PREMIS },
+  { j: "E", judul: "Premis: kelas target energi (dihitung)", warna: PREMIS },
+  { j: "M", judul: "Premis: frekuensi makan", warna: PREMIS },
+  { j: "X", judul: "Premis: latihan beban", warna: PREMIS },
+  { j: "Z", judul: "Subgoal: rule pengaman", warna: SUBGOAL },
+  { j: "D", judul: "Subgoal: strategi", warna: SUBGOAL },
+  { j: "KB", judul: "Subgoal: porsi karbohidrat", warna: SUBGOAL },
+  { j: "PR", judul: "Subgoal: porsi protein", warna: SUBGOAL },
+  { j: "LM", judul: "Subgoal: batas minyak", warna: SUBGOAL },
+  { j: "SY", judul: "Konklusi: sayur", warna: KONKLUSI },
+  { j: "BH", judul: "Konklusi: buah", warna: KONKLUSI },
+  { j: "O", judul: "Konklusi: program olahraga", warna: KONKLUSI },
+  { j: "P", judul: "Konklusi: paket porsi akhir", warna: KONKLUSI },
+];
 
 const ALGORITMA = [
-  "Catat semua fakta yang diinput oleh user.",
+  "Catat semua fakta yang diinput oleh user (G, I, L, E, M, X). I dan E dihitung dari BB, TB, dan target energi.",
   "Catat semua rule yang bagian premisnya menggunakan fakta tersebut ke dalam Queue Q.",
   "Sampai Q kosong: analisis rule pertama pada Q. Jika premis tidak terpenuhi, hapus dari Q. Jika terpenuhi, catat konklusinya, masukkan rule yang memakai konklusi tersebut ke Q (jika belum ada), lalu hapus rule awal dari Q.",
-  "Konklusi akhir diperoleh: menu (P), program olahraga (O), dan jenis camilan (C).",
+  "Konklusi akhir diperoleh: paket porsi (P), sayur & buah (SY, BH), dan program olahraga (O).",
 ];
 
 export default async function AdminAturan() {
   const bp = await ambilBasisPengetahuan();
-  const kelompok = ["Strategi", "Olahraga", "Camilan", "Waktu", "Belanja", "Bahan", "Menu"];
   const pohon = [
-    ...["O1", "O2", "O3"].map((k) => ({ id: -Number(k[1]), nama: bp.label.get(k)!.replace("Program olahraga ", "Olahraga "), kode: k, pohon: pohonRule(bp, k) })),
-    ...bp.menus.map((m) => ({ id: m.id, nama: m.nama, kode: bp.kodeMenu.get(m.id)!, pohon: pohonRule(bp, bp.kodeMenu.get(m.id)!) })),
+    ...[...bp.paket.keys()].map((k) => ({ nama: bp.label.get(k)!.replace("Paket porsi: ", ""), kode: k, pohon: pohonRule(bp, k) })),
+    ...["SY1", "BH1", "O1", "O2", "O3", "O4", "O5"].map((k) => ({ nama: bp.label.get(k)!, kode: k, pohon: pohonRule(bp, k) })),
   ];
 
   return (
     <>
       <JudulHalaman
         judul="Data Aturan"
-        sub={`${bp.fakta.length} kode fakta dan ${bp.rules.length} rule. Rule menu dan bahan dibuat otomatis dari data, jadi ubah menu atau bahan untuk mengubah rule.`}
+        sub={`${bp.fakta.length} kode fakta dan ${bp.rules.length} rule (${bp.paket.size} rule paket porsi dibuat otomatis). Rule tidak disimpan di database.`}
         aksi={<Link href="/admin/simulasi" className="btn-secondary btn-md"><Cpu className="size-4" />Simulasi inferensi</Link>}
       />
 
-      <section className="rounded-2xl bg-ink p-5 text-white">
+      <section className="rounded-2xl bg-hutan p-5 text-white">
         <h2 className="font-bold">Algoritma forward chaining (SBP Pertemuan 9)</h2>
         <ol className="mt-4 grid gap-3 md:grid-cols-4">
           {ALGORITMA.map((a, i) => (
             <li key={i} className="rounded-xl bg-white/6 p-3.5">
-              <span className="grid size-7 place-items-center rounded-full bg-brand-500 text-xs font-bold">{i + 1}</span>
+              <span className="grid size-7 place-items-center rounded-full bg-lime text-xs font-bold text-hutan">{i + 1}</span>
               <p className="mt-2 text-[13px] leading-relaxed text-white/80">{a}</p>
             </li>
           ))}
         </ol>
+        <p className="mt-4 text-xs text-white/60">
+          Sebelum inferensi (bukan rule): IMT, BMR Mifflin-St Jeor, TDEE (PAL), target kalori & protein. Setelah inferensi (bukan rule):
+          konversi porsi ke tangan/rumahan/gram, jadwal makan, total vs target + saran camilan, program olahraga mingguan.
+        </p>
       </section>
 
       <h2 className="mt-10 text-lg font-bold">1. Pengkodean fakta</h2>
@@ -69,7 +76,7 @@ export default async function AdminAturan() {
               <ul className={`mt-2 space-y-1 ${isi.length > 6 ? "max-h-48 overflow-y-auto pr-2" : ""}`}>
                 {isi.map((f) => (
                   <li key={f.kode} className="flex items-start gap-2 text-[13px]">
-                    <span className={`w-9 shrink-0 rounded py-px text-center font-mono text-[11px] font-bold ${warna}`}>{f.kode}</span>
+                    <span className={`w-10 shrink-0 rounded py-px text-center font-mono text-[11px] font-bold ${warna}`}>{f.kode}</span>
                     <span>{f.label}</span>
                   </li>
                 ))}
@@ -81,29 +88,35 @@ export default async function AdminAturan() {
 
       <h2 className="mt-10 text-lg font-bold">2. Rule pada knowledge base</h2>
       <div className="mt-3 space-y-5">
-        {kelompok.map((k) => (
-          <div key={k} className="overflow-hidden rounded-xl border border-line bg-white">
-            <div className="flex items-center justify-between border-b border-line bg-soft px-4 py-3">
-              <h3 className="text-sm font-bold">Rule {k.toLowerCase()}</h3>
-              <span className="text-xs text-muted">{bp.rules.filter((r) => r.kelompok === k).length} rule</span>
+        {KELOMPOK.map((k) => {
+          const isi = bp.rules.filter((r) => r.kelompok === k);
+          return (
+            <div key={k} className="overflow-hidden rounded-xl border border-line bg-white">
+              <div className="flex items-center justify-between border-b border-line bg-soft px-4 py-3">
+                <h3 className="text-sm font-bold">Rule {k.toLowerCase()}</h3>
+                <span className="text-xs text-muted">{isi.length} rule</span>
+              </div>
+              <div className={`overflow-x-auto ${k === "Paket porsi" ? "max-h-[420px] overflow-y-auto" : ""}`}>
+                <table className="w-full min-w-[640px] text-sm">
+                  <tbody className="divide-y divide-line">
+                    {isi.map((r) => (
+                      <tr key={r.kode}>
+                        <td className="w-16 px-4 py-2.5 align-top font-mono font-bold">{r.kode}</td>
+                        <td className="px-4 py-2.5 align-top font-mono text-[13px]">{tulisRule(r).replace(`${r.kode} = `, "")}</td>
+                        <td className="px-4 py-2.5 align-top text-[13px] text-muted">{r.keterangan}</td>
+                        <td className="w-48 px-4 py-2.5 align-top text-xs text-muted">{r.sumber.map((s) => PETA_SUMBER.get(s)?.singkat ?? s).join("; ")}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             </div>
-            <table className="w-full text-sm">
-              <tbody className="divide-y divide-line">
-                {bp.rules.filter((r) => r.kelompok === k).map((r) => (
-                  <tr key={r.kode}>
-                    <td className="w-16 px-4 py-2.5 align-top font-mono font-bold">{r.kode}</td>
-                    <td className="px-4 py-2.5 font-mono text-[13px] break-all">{tulisRule(r).replace(`${r.kode} = `, "")}</td>
-                    <td className="hidden px-4 py-2.5 text-muted lg:table-cell">{r.keterangan}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        ))}
+          );
+        })}
       </div>
 
       <h2 className="mt-10 text-lg font-bold">3. Tree berdasarkan rule base</h2>
-      <p className="mt-1 text-sm text-muted">Pilih konklusi untuk melihat hubungan subgoal, rule, dan premisnya.</p>
+      <p className="mt-1 text-sm text-muted">Pilih konklusi untuk melihat hubungan subgoal, rule, dan premisnya. Fakta yang bisa dihasilkan beberapa rule ditampilkan sebagai cabang &ldquo;atau&rdquo;.</p>
       <PohonRule data={pohon} />
     </>
   );

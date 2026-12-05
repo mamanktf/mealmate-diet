@@ -4,7 +4,6 @@ import { JudulHalaman, Pesan, TombolHapus } from "@/components/admin/ui";
 import { ambilSemuaMenu } from "@/lib/data";
 import { rupiah } from "@/lib/format";
 import { giziMenu } from "@/lib/engine/gizi";
-import { kelasEnergi } from "@/lib/engine/basis-pengetahuan";
 import { MenuVisual } from "@/components/MenuVisual";
 import { hapusMenu } from "../../actions";
 
@@ -19,7 +18,7 @@ export default async function AdminMenu({ searchParams }: Props) {
     <>
       <JudulHalaman
         judul="Data Menu"
-        sub={`${semua.length} menu di basis pengetahuan`}
+        sub={`${semua.length} menu. Dipakai sebagai ide masakan per lauk di halaman "Pilihan lauk & Kenapa ini?", bukan syarat rule.`}
         aksi={<Link href="/admin/menu/baru" className="btn-primary btn-md"><Plus className="size-4" />Tambah menu</Link>}
       />
       <Pesan pesan={pesan} error={error} />
@@ -59,7 +58,7 @@ export default async function AdminMenu({ searchParams }: Props) {
                   <td className="px-4 py-3 text-muted">{utama.map((b) => b.nama.toLowerCase()).join(", ")}</td>
                   <td className="px-4 py-3 whitespace-nowrap">{m.waktuMasak} mnt</td>
                   <td className="px-4 py-3 whitespace-nowrap">{rupiah(biaya)}</td>
-                  <td className="px-4 py-3 whitespace-nowrap">{(() => { const g = giziMenu(m); const k = kelasEnergi(g.energi); return <>{g.energi} kkal <span className="font-mono text-xs text-muted">{k.kode}</span></>; })()}</td>
+                  <td className="px-4 py-3 whitespace-nowrap">{(() => { const g = giziMenu(m); return <>{g.energi} kkal <span className="text-xs text-muted">· {g.protein} g</span></>; })()}</td>
                   <td className="px-4 py-3">
                     <span className={`tag ${m.aktif ? "bg-brand-50 text-brand-600" : "bg-soft text-muted"}`}>{m.aktif ? "Aktif" : "Nonaktif"}</span>
                   </td>

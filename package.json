@@ -12,7 +12,8 @@
     "cek": "tsx scripts/cek-data.ts",
     "test:engine": "tsx scripts/test-engine.ts",
     "audit:engine": "tsx scripts/audit-engine.ts",
-    "postinstall": "prisma generate"
+    "postinstall": "prisma generate",
+    "sql": "tsx scripts/buat-sql.ts"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"

@@ -2,12 +2,10 @@ import Link from "next/link";
 import { ExternalLink, Play } from "lucide-react";
 import { JudulHalaman } from "@/components/admin/ui";
 import { ProsesInferensi } from "@/components/admin/ProsesInferensi";
-import { BUDGET, WAKTU } from "@/lib/engine/basis-pengetahuan";
 import { tulisRule } from "@/lib/engine/forward-chaining";
 import { konsultasi } from "@/lib/engine/konsultasi";
 import { ambilBasisPengetahuan } from "@/lib/data";
-import { rupiah } from "@/lib/format";
-import { bacaInput, keQuery, PROFIL_DEFAULT } from "@/lib/query";
+import { bacaInput, INPUT_DEFAULT, keQuery } from "@/lib/query";
 
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
 
@@ -15,76 +13,57 @@ type Props = { searchParams: Promise<Record<string, string | string[] | undefine
 export default async function Simulasi({ searchParams }: Props) {
   const sp = await searchParams;
   const bp = await ambilBasisPengetahuan();
-  // checkbox bahan dikirim sebagai ?bahan=1&bahan=4 → ubah ke format b=1,4
-  const daftar = ([] as string[]).concat(sp.bahan ?? []);
-  const params = { ...sp, b: daftar.length ? daftar.join(",") : sp.b };
-  const input = bacaInput(params);
+  const input = bacaInput(sp);
   const hasil = input ? konsultasi(bp, input) : null;
-  const p = input?.profil ?? PROFIL_DEFAULT;
-  const dipilih = new Set(input?.bahanTersedia ?? []);
+  const i = input ?? INPUT_DEFAULT;
+  const p = i.profil;
+  const r = hasil?.ringkasan;
 
   return (
     <>
       <JudulHalaman judul="Simulasi Inferensi" sub="Jalankan forward chaining dengan input tertentu dan lihat setiap iterasi Queue Q, seperti tabel pada materi Pertemuan 9." />
 
       <form className="rounded-xl border border-line bg-white p-5">
-        <div className="grid gap-4 sm:grid-cols-3 lg:grid-cols-6">
+        <div className="grid gap-4 sm:grid-cols-3 lg:grid-cols-4">
+          <Pilih nama="program" label="Program" nilai={p.program} opsi={[["diet", "G1 · Diet"], ["jaga", "G2 · Jaga berat"], ["bulking", "G3 · Bulking"]]} />
           <Pilih nama="jk" label="Jenis kelamin" nilai={p.jk} opsi={[["L", "Laki-laki"], ["P", "Perempuan"]]} />
           <Isian nama="umur" label="Umur (th)" nilai={p.umur} />
+          <Pilih nama="akt" label="Aktivitas" nilai={p.aktivitas} opsi={[["rendah", "L1 · Rendah"], ["sedang", "L2 · Sedang"], ["tinggi", "L3 · Tinggi"]]} />
           <Isian nama="bb" label="Berat (kg)" nilai={p.bb} />
           <Isian nama="tb" label="Tinggi (cm)" nilai={p.tb} />
-          <Pilih nama="akt" label="Aktivitas" nilai={p.aktivitas} opsi={[["rendah", "Rendah"], ["sedang", "Sedang"], ["tinggi", "Tinggi"]]} />
-          <Pilih nama="tujuan" label="Tujuan" nilai={p.tujuan} opsi={[["cutting", "Cutting"], ["jaga", "Jaga berat"], ["bulking", "Bulking"]]} />
+          <Pilih nama="makan" label="Makan sehari" nilai={String(i.makan)} opsi={[["3", "M1 · 3x"], ["4", "M2 · 4x"], ["5", "M3 · 5x"]]} />
+          <Pilih nama="beban" label="Latihan beban" nilai={i.beban ? "1" : "0"} opsi={[["0", "X0 · Belum rutin"], ["1", "X1 · Rutin"]]} />
         </div>
-        <fieldset className="mt-4">
-          <legend className="label">Bahan tersedia</legend>
-          <div className="flex flex-wrap gap-1.5">
-            {bp.bahan.map((b) => (
-              <label key={b.id} className="cursor-pointer">
-                <input type="checkbox" name="bahan" value={b.id} defaultChecked={dipilih.has(b.id)} className="peer sr-only" />
-                <span className="inline-flex h-9 items-center gap-1.5 rounded-full border border-line px-3 text-sm transition peer-checked:border-brand-500 peer-checked:bg-brand-50 peer-checked:text-brand-800 peer-focus-visible:ring-2">
-                  <span className="font-mono text-[11px] text-muted">{bp.kodeBahan.get(b.id)}</span> {b.nama}
-                </span>
-              </label>
-            ))}
-          </div>
-        </fieldset>
-        <div className="mt-4 grid gap-4 sm:grid-cols-4">
-          <Pilih nama="belanja" label="Belanja" nilai={input ? (input.bolehBelanja ? "1" : "0") : "1"} opsi={[["1", "Boleh belanja"], ["0", "Tidak belanja"]]} />
-          <Pilih nama="budget" label="Budget" nilai={String(input?.budget ?? 10000)} opsi={BUDGET.map((b) => [String(b.nilai), b.ket])} />
-          <Pilih nama="waktu" label="Waktu maks." nilai={String(input?.waktuMaks ?? 30)} opsi={WAKTU.map((w) => [String(w.menit), `${w.menit} menit`])} />
-          <button className="btn-primary btn-lg self-end"><Play className="size-4" /> Jalankan</button>
+        <div className="mt-4 flex flex-wrap items-center gap-3">
+          <button className="btn-primary btn-lg"><Play className="size-4" /> Jalankan</button>
+          <Link href="/admin/simulasi?program=diet&jk=P&umur=20&bb=58&tb=158&akt=rendah&makan=4&beban=0" className="text-sm font-semibold text-brand-600">
+            Isi contoh laporan (P, 20 th, 58 kg, 158 cm, diet, 4x makan)
+          </Link>
         </div>
       </form>
 
-      {!hasil && <p className="mt-6 text-sm text-muted">Pilih minimal satu bahan, lalu tekan Jalankan.</p>}
+      {!hasil && <p className="mt-6 text-sm text-muted">Isi input lalu tekan Jalankan.</p>}
 
-      {hasil && input && (
+      {hasil && input && r && (
         <div className="mt-6 space-y-6">
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <Stat label="Strategi" nilai={hasil.ringkasan.strategi} sub={`IMT ${hasil.ringkasan.imt} (${hasil.ringkasan.kategoriImt})`} />
-            <Stat label="Target harian" nilai={`${hasil.ringkasan.targetKalori} kkal`} sub={`${hasil.ringkasan.targetProtein} g protein · TDEE ${hasil.ringkasan.tdee}`} />
-            <Stat label="Menu lolos" nilai={`${hasil.rekomendasi.length} dari ${bp.menus.length}`} sub={hasil.rekomendasi.slice(0, 3).map((r) => r.menu.nama).join(", ") || "–"} />
+            <Stat label="Perhitungan pendukung" nilai={`IMT ${r.imt} (${hasil.faktaUser[1]})`} sub={`TDEE ${r.tdee} kkal · target ${r.targetKalori} kkal (${r.kelasTarget}) · ${r.targetProtein} g protein`} />
+            <Stat label="Strategi" nilai={r.strategi} sub={r.peringatan.length ? "melalui rule pengaman" : "langsung dari program + IMT"} />
+            <Stat label="Paket porsi" nilai={hasil.paket?.kode ?? "–"} sub={hasil.paket ? bp.label.get(hasil.paket.kode)!.replace("Paket porsi: ", "") : "tidak ada"} />
             <Stat label="Program olahraga" nilai={`${hasil.olahraga.program} + ${hasil.olahraga.level}`} sub={`${hasil.olahraga.judul} · ${hasil.olahraga.menitKardio} mnt kardio`} />
           </div>
           {hasil.rencana && (
             <p className="text-sm text-muted">
-              Rencana makan: {hasil.rencana.menu.map((m) => `${m.waktu} ${m.menu.menu.nama} ×${m.porsi}`).join(" · ")}
-              {hasil.rencana.camilan.length > 0 && ` · camilan ${hasil.rencana.jenisCamilan}: ${hasil.rencana.camilan.map((c) => c.nama).join(", ")}`} = <b className="text-ink">{hasil.rencana.totalEnergi} kkal</b>
-              {hasil.rencana.menu.some((m) => m.menu.biayaBelanja) && ` · belanja ${rupiah(hasil.rencana.menu.reduce((t, m) => t + m.menu.biayaBelanja * m.porsi, 0))}`}
+              Setelah inferensi: {hasil.rencana.jadwal.map((j) => `${j.waktu} (${j.lauk.id}) ${j.energi} kkal`).join(" · ")} + buah {hasil.buah.energi} kkal
+              {hasil.rencana.camilan.length > 0 && ` + camilan ${hasil.rencana.camilan.map((c) => c.nama.toLowerCase()).join(", ")}`}
+              {hasil.rencana.pengurangan.energi > 0 && ` − nasi dikurangi ${hasil.rencana.pengurangan.energi} kkal`}
+              {hasil.rencana.tambahan.energi > 0 && ` + porsi tambahan ${hasil.rencana.tambahan.energi} kkal (${hasil.rencana.jadwal.filter((j) => j.tambahan.length).map((j) => `${j.waktu}: ${j.tambahan.map((x) => x.takaran.rumahan).join(", ")}`).join("; ")})`} ={" "}<b className="text-ink">{hasil.rencana.total.energi} kkal, {hasil.rencana.total.protein} g protein</b>
             </p>
           )}
-          {hasil.tidakLolos.some((t) => t.lolosRule) && (
-            <p className="rounded-xl bg-sun-50 px-4 py-3 text-sm text-sun-700">
-              <b>Konklusi tercapai tetapi ditolak pemeriksaan total biaya (setelah inferensi): </b>
-              {hasil.tidakLolos.filter((t) => t.lolosRule).map((t) => `${t.kode} ${t.menu.nama}`).join(", ")}.
-              Rule belanja S1–S3 memeriksa kelas harga tiap bahan; total belanja diperiksa setelah forward chaining selesai.
-            </p>
-          )}
-          <Link href={`/hasil?${keQuery(input)}`} target="_blank" className="inline-flex items-center gap-1.5 text-sm font-semibold text-brand-700">
+          <Link href={`/hasil?${keQuery(input)}`} target="_blank" className="inline-flex items-center gap-1.5 text-sm font-semibold text-brand-600">
             <ExternalLink className="size-4" /> Buka tampilan pengguna untuk input ini
           </Link>
-          <ProsesInferensi fc={hasil.fc} label={Object.fromEntries(bp.label)} rules={bp.rules.map((r) => ({ kode: r.kode, teks: tulisRule(r) }))} />
+          <ProsesInferensi fc={hasil.fc} label={Object.fromEntries(bp.label)} rules={bp.rules.map((x) => ({ kode: x.kode, teks: tulisRule(x) }))} />
         </div>
       )}
     </>

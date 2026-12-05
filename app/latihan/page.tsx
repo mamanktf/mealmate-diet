@@ -4,7 +4,7 @@ import { cariRekomendasi } from "@/lib/rekomendasi";
 import { LatihanPlayer } from "./LatihanPlayer";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Mode Latihan – MealMate" };
+export const metadata = { title: "Mode Latihan – Kepalin" };
 
 export default async function LatihanPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const sp = await searchParams;

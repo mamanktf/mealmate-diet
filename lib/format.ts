@@ -10,3 +10,10 @@ export function jumlah(n: number) {
   if (sisa === 0) return String(bulat);
   return n.toLocaleString("id-ID", { maximumFractionDigits: 2 });
 }
+
+/** Nama program & strategi dalam bahasa sehari-hari. */
+export const PROGRAM_LABEL = {
+  defisit: { judul: "Diet", strategi: "defisit kalori" },
+  pemeliharaan: { judul: "Jaga berat", strategi: "kalori seimbang" },
+  surplus: { judul: "Bulking", strategi: "surplus kalori" },
+} as const;

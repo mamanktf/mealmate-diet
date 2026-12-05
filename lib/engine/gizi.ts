@@ -1,20 +1,20 @@
-// Perhitungan gizi dan kebutuhan energi (bagian prosedural, bukan rule IF–THEN).
-// Hasilnya diubah menjadi kode fakta (I1–I3) dan dipakai untuk target harian serta klasifikasi menu.
+// Perhitungan gizi dan kebutuhan energi (bagian prosedural SEBELUM inferensi, bukan rule IF–THEN).
+// Hasilnya diubah menjadi kode fakta: kategori IMT (I1–I3) dan kelas target energi (E1–E3).
 //
 // Sumber:
 // - Kategori IMT: Kementerian Kesehatan RI (sangat kurus < 17,0; kurus 17,0–18,4; normal 18,5–25,0; gemuk 25,1–27,0; obesitas > 27,0).
 // - Energi basal: persamaan Mifflin-St Jeor (paling akurat di antara persamaan yang diuji, Frankenfield 2013).
 // - Faktor aktivitas (PAL): FAO/WHO/UNU 2004 – sedentari/ringan 1,40–1,69; aktif 1,70–1,99; sangat aktif 2,00–2,40 (dipakai nilai tengah).
-// - Cutting: defisit 500 kkal/hari, minimum 1.200 kkal (perempuan) / 1.500 kkal (laki-laki) (AHA/ACC/TOS 2013).
+// - Diet: defisit 500 kkal/hari, minimum 1.200 kkal (perempuan) / 1.500 kkal (laki-laki) (AHA/ACC/TOS 2013).
 // - Bulking: surplus 10% dari kebutuhan (batas bawah rentang 10–20%, Iraki dkk. 2019).
-// - Protein: 1,4–2,0 g/kg untuk orang yang berolahraga (ISSN 2017); bulking 1,6–2,2 g/kg (Iraki dkk. 2019).
+// - Protein: 1,4–2,0 g/kg untuk orang yang berolahraga (Jäger dkk. 2017); 1,6–2,2 g/kg (Morton dkk. 2018).
 
 import type { BahanMenu, MenuKB } from "./basis-pengetahuan";
 
 export type JenisKelamin = "L" | "P";
 export type Aktivitas = "rendah" | "sedang" | "tinggi";
-export type Tujuan = "cutting" | "jaga" | "bulking";
-export type Profil = { jk: JenisKelamin; umur: number; bb: number; tb: number; aktivitas: Aktivitas; tujuan: Tujuan };
+export type Program = "diet" | "jaga" | "bulking";
+export type Profil = { jk: JenisKelamin; umur: number; bb: number; tb: number; aktivitas: Aktivitas; program: Program };
 export type Strategi = "defisit" | "pemeliharaan" | "surplus";
 
 export const PAL: Record<Aktivitas, number> = { rendah: 1.55, sedang: 1.85, tinggi: 2.2 };
@@ -44,7 +44,19 @@ export function hitungTdee(p: Profil) {
   return Math.round(hitungBmr(p) * PAL[p.aktivitas]);
 }
 
-/** Target harian berdasarkan strategi hasil inferensi. */
+/**
+ * Strategi yang dipakai untuk MENGHITUNG target sebelum inferensi (supaya kelas target E1–E3 bisa jadi fakta).
+ * Logikanya sama dengan rule strategi + rule pengaman (R1–R7): diet saat kurus dan bulking saat IMT di atas normal
+ * dihitung sebagai pemeliharaan. Audit (scripts/audit-engine.ts) memastikan hasilnya selalu sama dengan D1–D3 hasil inferensi.
+ */
+export function strategiPerhitungan(p: Profil): Strategi {
+  const imt = kategoriImt(hitungImt(p.bb, p.tb)).kode;
+  if (p.program === "diet") return imt === "I1" ? "pemeliharaan" : "defisit";
+  if (p.program === "bulking") return imt === "I3" ? "pemeliharaan" : "surplus";
+  return "pemeliharaan";
+}
+
+/** Target harian berdasarkan strategi. */
 export function targetHarian(p: Profil, strategi: Strategi) {
   const tdee = hitungTdee(p);
   let kalori = tdee;
@@ -65,9 +77,21 @@ export function targetHarian(p: Profil, strategi: Strategi) {
   };
 }
 
+/** Kelas target energi harian → kode fakta E1–E3 (dihitung, seperti kategori IMT). */
+export const KELAS_TARGET = [
+  { kode: "E1", label: "Target energi < 1.800 kkal/hari", ket: "< 1.800 kkal" },
+  { kode: "E2", label: "Target energi 1.800–2.500 kkal/hari", ket: "1.800–2.500 kkal" },
+  { kode: "E3", label: "Target energi > 2.500 kkal/hari", ket: "> 2.500 kkal" },
+] as const;
+export function kelasTarget(kalori: number): (typeof KELAS_TARGET)[number] {
+  if (kalori < 1800) return KELAS_TARGET[0];
+  if (kalori <= 2500) return KELAS_TARGET[1];
+  return KELAS_TARGET[2];
+}
+
 export type GiziPorsi = { energi: number; protein: number; lemak: number; karbo: number };
 
-/** Gizi 1 porsi menu dari bahan utama + perkiraan minyak masak. */
+/** Gizi 1 porsi menu dari bahan utama + perkiraan minyak masak (dipakai di halaman admin menu). */
 export function giziMenu(menu: Pick<MenuKB, "bahan" | "minyakGram">): GiziPorsi {
   const total = { energi: 0, protein: 0, lemak: 0, karbo: 0 };
   const tambah = (b: BahanMenu) => {

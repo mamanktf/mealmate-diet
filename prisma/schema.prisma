@@ -1,7 +1,6 @@
-// Skema database MealMate (MySQL / MariaDB)
-// Tiga tabel sesuai ERD: menu, bahan, menu_bahan.
-// Rule IF–THEN tidak disimpan di database: rule dibuat otomatis dari data ini
-// (lihat lib/engine/basis-pengetahuan.ts).
+// Skema database Kepalin (MySQL / MariaDB, nama database tetap `mealmate`)
+// Tiga tabel: menu, bahan, menu_bahan (data gizi bahan dari TKPI dan ide masakan per lauk).
+// Rule IF–THEN tidak disimpan di database (lihat lib/engine/basis-pengetahuan.ts).
 
 generator client {
   provider = "prisma-client-js"

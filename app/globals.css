@@ -4,22 +4,29 @@
   --font-sans: "Plus Jakarta Sans Variable", ui-sans-serif, system-ui, sans-serif;
   --font-emoji: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
 
-  --color-brand-50: #eef8f1;
-  --color-brand-100: #d6eedd;
-  --color-brand-200: #afdcbd;
-  --color-brand-300: #7fc497;
-  --color-brand-400: #4fa871;
-  --color-brand-500: #2f9158;
-  --color-brand-600: #237a49;
-  --color-brand-700: #1c623b;
-  --color-brand-800: #174d30;
-  --color-brand-900: #113a24;
+  /* Kepalin: hijau tua + lime + krem */
+  --color-hutan: #0f3d2a;
+  --color-hutan-2: #1b5a3f;
+  --color-lime: #c8f169;
+  --color-lime-soft: #eef9d4;
+  --color-lime-700: #5d7a12;
 
-  --color-cream: #fbfaf5;
-  --color-ink: #16201a;
-  --color-muted: #65706a;
-  --color-line: #e3e8e4;
-  --color-soft: #f3f6f3;
+  --color-brand-50: #eef6ef;
+  --color-brand-100: #d5ead9;
+  --color-brand-200: #acd5b5;
+  --color-brand-300: #7dba8b;
+  --color-brand-400: #4f9c66;
+  --color-brand-500: #2f8150;
+  --color-brand-600: #1f6a40;
+  --color-brand-700: #175434;
+  --color-brand-800: #12442b;
+  --color-brand-900: #0f3d2a;
+
+  --color-cream: #f7f5ee;
+  --color-ink: #13201a;
+  --color-muted: #5f6b64;
+  --color-line: #e2e5dc;
+  --color-soft: #efeee6;
 
   --color-sun-50: #fff8e8;
   --color-sun-100: #ffefc7;
@@ -63,7 +70,10 @@
   @apply h-10 rounded-lg px-4 text-sm;
 }
 @utility btn-primary {
-  @apply btn bg-brand-600 text-white shadow-[0_6px_16px_-6px_rgb(35_122_73/0.6)] hover:bg-brand-700;
+  @apply btn bg-hutan text-white shadow-[0_6px_16px_-6px_rgb(15_61_42/0.6)] hover:bg-hutan-2;
+}
+@utility btn-lime {
+  @apply btn bg-lime font-extrabold text-hutan shadow-[0_10px_24px_-8px_rgb(0_0_0/0.35)] hover:brightness-105;
 }
 @utility btn-secondary {
   @apply btn border border-line bg-white text-ink hover:border-brand-200 hover:bg-brand-50;
@@ -107,8 +117,38 @@
 .animasi-melayang { animation: melayang 5s ease-in-out infinite; }
 .animasi-muncul { animation: muncul 0.25s cubic-bezier(0.2, 0.9, 0.3, 1.4) both; }
 
+/* ---------- Kepalin: logo kepalan mengetuk ---------- */
+@keyframes ketuk {
+  0%, 62%, 100% { transform: none; }
+  68% { transform: translateY(-2.5px) rotate(-12deg); }
+  74% { transform: translateY(1px) rotate(3deg); }
+  80% { transform: translateY(-1.5px) rotate(-8deg); }
+  86% { transform: translateY(0.5px) rotate(2deg); }
+}
+.logo-ketuk { transform-box: fill-box; transform-origin: 80% 100%; animation: ketuk 3.6s ease-in-out infinite; }
+
+/* ---------- Kepalin: piring di beranda ---------- */
+@keyframes isi-piring {
+  from { opacity: 0; transform: translateY(-14px) scale(0.5); }
+  65% { opacity: 1; transform: translateY(1px) scale(1.06); }
+  to { opacity: 1; transform: none; }
+}
+.isi-piring { transform-box: fill-box; transform-origin: center; animation: isi-piring 0.6s cubic-bezier(0.2, 0.8, 0.3, 1.2) var(--tunda, 0s) both; }
+@keyframes asap {
+  0% { opacity: 0; transform: translateY(6px); }
+  35% { opacity: 0.85; }
+  100% { opacity: 0; transform: translateY(-16px); }
+}
+.asap { animation: asap 2.8s ease-in-out var(--tunda, 0s) infinite; opacity: 0; }
+@keyframes label-masuk {
+  from { opacity: 0; transform: translateY(10px) scale(0.9); }
+  to { opacity: 1; transform: none; }
+}
+.label-porsi { animation: label-masuk 0.5s ease-out var(--tunda, 0s) both, melayang 4.5s ease-in-out calc(var(--tunda, 0s) + 0.5s) infinite; }
+
 @media (prefers-reduced-motion: reduce) {
-  .animasi-naik, .animasi-melayang, .animasi-muncul { animation: none; }
+  .animasi-naik, .animasi-melayang, .animasi-muncul, .logo-ketuk, .isi-piring, .label-porsi { animation: none; }
+  .asap { animation: none; opacity: 0.6; }
 }
 
 /* Ilustrasi gerakan olahraga (components/Ilustrasi.tsx). Di layer components supaya bisa ditimpa utility. */

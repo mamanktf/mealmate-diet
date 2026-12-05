@@ -1,21 +1,31 @@
 import Link from "next/link";
 
-/** Logo topi koki + tulisan MealMate (seperti mockup). */
+/** Kepalan tangan Kepalin (dipakai di logo). Animasi "ketuk" ada di globals.css (.logo-ketuk). */
+export function Kepalan({ className = "size-8", latar = "#0f3d2a", isi = "#c8f169", animasi = true }: { className?: string; latar?: string; isi?: string; animasi?: boolean }) {
+  return (
+    <svg viewBox="0 0 40 40" className={className} aria-hidden>
+      <rect width="40" height="40" rx="12" fill={latar} />
+      <g className={animasi ? "logo-ketuk" : undefined}>
+        {/* telapak */}
+        <rect x="10" y="16.5" width="21.5" height="15.5" rx="6" fill={isi} />
+        {/* empat jari terlipat */}
+        {[10, 15.4, 20.8, 26.2].map((x) => (
+          <rect key={x} x={x} y="9.5" width="5.4" height="12" rx="2.7" fill={isi} stroke={latar} strokeWidth="1.3" />
+        ))}
+        {/* jempol melintang */}
+        <rect x="7.5" y="20" width="15" height="6" rx="3" fill={isi} stroke={latar} strokeWidth="1.4" />
+      </g>
+    </svg>
+  );
+}
+
+/** Logo kepalan tangan + tulisan Kepalin. */
 export function Logo({ href = "/", kecil = false, terang = false }: { href?: string; kecil?: boolean; terang?: boolean }) {
   return (
-    <Link href={href} className="group inline-flex items-center gap-2">
-      <svg viewBox="0 0 32 32" className={kecil ? "size-7" : "size-8"} aria-hidden>
-        <path
-          d="M9 25v-6.2A6 6 0 0 1 8.4 7.3a7.5 7.5 0 0 1 15.2 0A6 6 0 0 1 23 18.8V25Z"
-          fill={terang ? "#d6eedd" : "#eef8f1"}
-          stroke={terang ? "#7fc497" : "#237a49"}
-          strokeWidth="2.2"
-          strokeLinejoin="round"
-        />
-        <path d="M9 21.5h14M13 25v-3.5M19 25v-3.5" stroke={terang ? "#7fc497" : "#237a49"} strokeWidth="2.2" strokeLinecap="round" />
-      </svg>
-      <span className={`${kecil ? "text-[17px]" : "text-xl"} font-extrabold tracking-tight ${terang ? "text-white" : "text-ink"}`}>
-        Meal<span className={terang ? "text-brand-300" : "text-brand-600"}>Mate</span>
+    <Link href={href} className="group inline-flex items-center gap-2" aria-label="Kepalin, ke beranda">
+      <Kepalan className={kecil ? "size-8" : "size-9"} latar={terang ? "#c8f169" : "#0f3d2a"} isi={terang ? "#0f3d2a" : "#c8f169"} />
+      <span className={`${kecil ? "text-[19px]" : "text-[22px]"} font-extrabold tracking-tight ${terang ? "text-white" : "text-hutan"}`}>
+        Kepa<span className={terang ? "text-lime" : "text-brand-500"}>lin</span>
       </span>
     </Link>
   );

@@ -34,7 +34,7 @@ export default async function PanelLayout({ children }: { children: React.ReactN
             <TriangleAlert className="mt-px size-4 shrink-0" />
             <span>
               <b>{gizi.kosong.length} dari {gizi.total} bahan belum punya data gizi</b> ({gizi.kosong.slice(0, 6).join(", ")}{gizi.kosong.length > 6 ? ", …" : ""}).
-              Semua menu yang memakai bahan ini terbaca 0 kkal sehingga rekomendasi cutting/bulking kosong.
+              Kalori porsi yang memakai bahan ini akan dihitung dari data contoh bawaan.
               Jalankan <code className="font-mono font-semibold">npm run db:seed</code> untuk mengisi data contoh, atau isi gizinya di <b>Data Bahan</b>.
             </span>
           </div>
