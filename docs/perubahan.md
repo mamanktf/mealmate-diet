@@ -136,6 +136,11 @@ menghitung kalori porsi, dan menu menjadi ide masakan.
   Dihapus: `app/masuk`, `app/akun`, `lib/sesi.ts`, `lib/batas-percobaan.ts`, `lib/akun.ts`, `components/TombolAkun.tsx`,
   tombol "Simpan rencanaku", tabel `user`/`konsultasi`/`catatan_bb`, `SESSION_SECRET`, dependensi `bcryptjs`.
   Keputusan 9–13 di atas tidak berlaku lagi. Kode lengkapnya tetap ada di commit `1b9a236`.
+- **Porsi tambahan & pengurangan mengejar target.** Sebelumnya tambahan berhenti begitu total ≥ 90% target, sehingga
+  median total hanya 92% (surplus bulking hilang, jaga berat jadi defisit kecil). Sekarang (masih hanya jika selisih
+  > 10%) tiap langkah ½ kepalan / ½ lauk diambil selama hasilnya lebih dekat ke target, tanpa turun di bawah batas aman.
+  Hasil pada 25.920 kombinasi input: median 99% target untuk ketiga program; ±10% target 89–94%. Label "sudah pas"
+  tetap ±10%. Tes G10.
 
 ## Yang belum
 

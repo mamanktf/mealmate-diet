@@ -110,7 +110,7 @@ async function main() {
   cek("G5. bulking → target di atas kebutuhan harian", bulkBeban.ringkasan.targetKalori > bulkBeban.ringkasan.tdee);
   cek("G6. alasan ditelusuri dari rule yang terpenuhi, masing-masing punya sumber", contoh.alasan.length > 0 && contoh.alasan.every((a) => a.sumber.length > 0 && a.alasan.length > 0));
 
-  cek("G7. total masih kurang setelah camilan → porsi tambahan sampai ≥ 90% target, porsi dasar tetap", [jaga, dietE2, dietE1, contoh].every((h) => {
+  cek("G7. total masih kurang setelah camilan → porsi tambahan sampai ≥ 90% target (mendekati 100%), porsi dasar tetap", [jaga, dietE2, dietE1, contoh].every((h) => {
     const r = h.rencana!;
     const dasarTetap = r.jadwal.every((m) => m.isi[0].kode === h.paket!.kb && m.isi[1].kode === h.paket!.pr);
     const jumlahTambahan = r.jadwal.reduce((t, m) => t + m.tambahan.filter((x) => x.kode === "+").reduce((a, x) => a + x.energi, 0), 0);
@@ -130,6 +130,12 @@ async function main() {
       && r.jadwal.every((m) => m.isi[0].kode === h.paket!.kb && m.isi[0].energi + m.tambahan.reduce((t, x) => t + x.energi, 0) >= 87)
       && r.saran.some((s) => s.jenis === "pengurangan");
   })());
+  cek("G10. porsi tambahan/pengurangan mengejar target: selisih akhir ≤ ½ kepalan (88 kkal) dari target", [
+    jaga, dietE2, konsultasi(bp, masuk({ jk: "L", umur: 21, bb: 55, tb: 165, aktivitas: "rendah", program: "bulking" }, 5, true)),
+  ].every((h) => {
+    const r = h.rencana!;
+    return (r.tambahan.energi > 0 || r.pengurangan.energi > 0) && Math.abs(r.total.energi - h.ringkasan.targetKalori) <= 88;
+  }));
 
   console.log("\nSkenario jadwal (hari & tukar lauk, setelah inferensi)");
   const input4x = { profil: { jk: "P", umur: 20, bb: 58, tb: 158, aktivitas: "rendah", program: "diet" }, makan: 4, beban: false } as const;

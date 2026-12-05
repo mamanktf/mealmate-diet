@@ -63,7 +63,7 @@ Jalankan `npm run setup` agar struktur tabel `bahan`/`menu` terbaru dan data con
 ### Menguji mesin inferensi
 
 ```bash
-npm run test:engine    # 39 pengujian: contoh slide, contoh penelusuran lengkap, skenario porsi, rencana, jadwal, olahraga
+npm run test:engine    # 40 pengujian: contoh slide, contoh penelusuran lengkap, skenario porsi, rencana, jadwal, olahraga
 npm run audit:engine   # 162 kombinasi premis + 25.920 kombinasi input: Queue Q vs closure, tepat satu paket P, dll.
 npm run build          # cek type & build
 ```

@@ -318,13 +318,16 @@ export function rencanaHarian(
   }
 
   // Porsi tambahan: jika setelah camilan total masih kurang > 10%, tambah ½ kepalan nasi (atau ½ porsi lauk bila
-  // protein juga kurang) bergiliran mulai makan siang, sampai total masuk rentang target. Porsi dasar (KB/PR hasil
+  // protein juga kurang) bergiliran mulai makan siang, sampai total paling dekat dengan target. Porsi dasar (KB/PR hasil
   // inferensi) tidak berubah; tambahan ditampilkan terpisah di jadwal.
-  const tambahan = tambahPorsi(bp.bahan, paket.pr, jadwal, { energi, protein }, { batasBawah, targetProtein: t.targetProtein });
+  const tambahan = tambahPorsi(bp.bahan, paket.pr, jadwal, { energi, protein }, { batasBawah, target: t.targetKalori, targetProtein: t.targetProtein });
   energi += tambahan.energi;
   protein += tambahan.protein;
-  // Kebalikannya: jika total lebih > 10% di atas target, kurangi nasi ½ kepalan bergiliran mulai makan malam.
-  const pengurangan = kurangiPorsi(bp.bahan, KARBO[paket.kb].kepalan, jadwal, energi, { batasAtas: t.targetKalori * 1.1, batasBawah });
+  // Kebalikannya: jika total lebih > 10% di atas target, kurangi nasi ½ kepalan bergiliran mulai makan malam
+  // sampai total paling dekat dengan target.
+  const pengurangan = energi > t.targetKalori * 1.1
+    ? kurangiPorsi(bp.bahan, KARBO[paket.kb].kepalan, jadwal, energi, { target: t.targetKalori, batasBawah })
+    : { energi: 0, protein: 0 };
   energi -= pengurangan.energi;
   protein -= pengurangan.protein;
   protein = Math.round(protein * 10) / 10;
@@ -396,7 +399,7 @@ const MAKS_LAUK_TAMBAHAN = 2; // per waktu makan, dalam ½ porsi lauk (maks. +1 
 /** Menambah porsi ke `jadwal` (mengisi `tambahan` tiap waktu makan) dan mengembalikan jumlah energi & proteinnya. */
 function tambahPorsi(
   bahan: BahanKB[], pr: KodePR, jadwal: WaktuMakan[],
-  awal: { energi: number; protein: number }, batas: { batasBawah: number; targetProtein: number },
+  awal: { energi: number; protein: number }, batas: { batasBawah: number; target: number; targetProtein: number },
 ) {
   const nasi = jadwal.map(() => 0);
   const lauk = jadwal.map(() => 0);
@@ -405,13 +408,17 @@ function tambahPorsi(
   const setengahLauk = (m: WaktuMakan) => hitung(giziBahan(bahan, m.lauk.bahan), GRAM_LAUK[pr] / 2);
   const urutan = URUTAN_TAMBAHAN[jadwal.length] ?? jadwal.map((_, i) => i);
   let { energi, protein } = awal;
-  for (let langkah = 0; energi < batas.batasBawah && langkah < jadwal.length * (MAKS_NASI_TAMBAHAN + MAKS_LAUK_TAMBAHAN); langkah++) {
-    const i = urutan[langkah % urutan.length];
-    if (protein < batas.targetProtein * 0.9 && lauk[i] < MAKS_LAUK_TAMBAHAN) {
-      const g = setengahLauk(jadwal[i]);
-      lauk[i]++; energi += g.energi; protein += g.protein;
-    } else if (nasi[i] < MAKS_NASI_TAMBAHAN) {
-      nasi[i]++; energi += setengahNasi.energi; protein += setengahNasi.protein;
+  // Hanya dimulai jika total kurang > 10% (di bawah batas bawah). Tiap langkah ditambahkan selama hasilnya lebih dekat
+  // ke target; di bawah batas bawah selalu ditambah.
+  if (awal.energi < batas.batasBawah) {
+    for (let langkah = 0; energi < batas.target && langkah < jadwal.length * (MAKS_NASI_TAMBAHAN + MAKS_LAUK_TAMBAHAN); langkah++) {
+      const i = urutan[langkah % urutan.length];
+      const pakaiLauk = protein < batas.targetProtein * 0.9 && lauk[i] < MAKS_LAUK_TAMBAHAN;
+      if (!pakaiLauk && nasi[i] >= MAKS_NASI_TAMBAHAN) continue;
+      const g = pakaiLauk ? setengahLauk(jadwal[i]) : setengahNasi;
+      if (energi >= batas.batasBawah && Math.abs(energi + g.energi - batas.target) >= Math.abs(energi - batas.target)) break;
+      if (pakaiLauk) lauk[i]++; else nasi[i]++;
+      energi += g.energi; protein += g.protein;
     }
   }
   const total = { energi: 0, protein: 0 };
@@ -445,19 +452,21 @@ const URUTAN_KURANG: Record<number, number[]> = { 3: [2, 0, 1], 4: [3, 0, 2, 1],
 const MAKS_NASI_KURANG = 2; // per waktu makan, dalam ½ kepalan (maks. −1 kepalan)
 const NASI_MINIMAL = 0.5; // kepalan; nasi tidak dikurangi di bawah ini
 
-/** Mengurangi nasi ½ kepalan bergiliran sampai total ≤ batas atas (tanpa turun di bawah batas bawah). */
+/** Mengurangi nasi ½ kepalan bergiliran selama total makin dekat ke target (tanpa turun di bawah batas bawah). */
 function kurangiPorsi(
-  bahan: BahanKB[], kepalan: number, jadwal: WaktuMakan[], energiAwal: number, batas: { batasAtas: number; batasBawah: number },
+  bahan: BahanKB[], kepalan: number, jadwal: WaktuMakan[], energiAwal: number, batas: { target: number; batasBawah: number },
 ) {
   const setengah = { energi: KKAL_PER_KEPALAN / 2, protein: hitung(giziBahan(bahan, "Nasi"), GRAM_PER_KEPALAN / 2).protein };
   const bisa = Math.min(MAKS_NASI_KURANG, Math.round((kepalan - NASI_MINIMAL) * 2)); // jumlah ½ kepalan yang boleh dikurangi per makan
   const kurang = jadwal.map(() => 0);
   const urutan = URUTAN_KURANG[jadwal.length] ?? jadwal.map((_, i) => jadwal.length - 1 - i);
   let energi = energiAwal;
-  for (let langkah = 0; bisa > 0 && energi > batas.batasAtas && langkah < jadwal.length * bisa; langkah++) {
+  for (let langkah = 0; bisa > 0 && energi > batas.target && langkah < jadwal.length * bisa; langkah++) {
     const i = urutan[langkah % urutan.length];
-    if (kurang[i] >= bisa || energi - setengah.energi < batas.batasBawah) continue;
-    kurang[i]++; energi -= setengah.energi;
+    if (kurang[i] >= bisa) continue;
+    const baru = energi - setengah.energi;
+    if (baru < batas.batasBawah || Math.abs(baru - batas.target) >= Math.abs(energi - batas.target)) break;
+    kurang[i]++; energi = baru;
   }
   const total = { energi: 0, protein: 0 };
   jadwal.forEach((m, i) => {

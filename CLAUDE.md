@@ -14,7 +14,7 @@ Nama di tampilan "Kepalin". Folder, nama package, dan database TETAP `mealmate` 
 
 ## Perintah
 - `npm run dev` – jalankan aplikasi (http://localhost:3000, admin di /admin, password `ADMIN_PASSWORD` di .env)
-- `npm run test:engine` – 39 pengujian (contoh slide, contoh penelusuran P/20/58/158/rendah/diet/4x/X0 → P2, skenario), wajib lulus setelah mengubah `lib/engine`
+- `npm run test:engine` – 40 pengujian (contoh slide, contoh penelusuran P/20/58/158/rendah/diet/4x/X0 → P2, skenario), wajib lulus setelah mengubah `lib/engine`
 - `npm run audit:engine` – 162 kombinasi premis + 25.920 kombinasi input (Queue Q vs closure, tepat satu P, konsistensi strategi)
 - `npm run build` – cek type & build
 - `npm run setup` (= db:push + db:seed) – setelah mengubah `prisma/schema.prisma` atau `prisma/data.ts`
@@ -40,8 +40,8 @@ Harus tetap mengikuti format slide dosen, karena yang dinilai "ketepatan proses 
 4. Setelah inferensi (bukan rule, `lib/engine/porsi.ts`): konversi paket ke 3 satuan, isi piring (4 kartu), jadwal makan 3–5x
    (giliran lauk/sayur per hari, tukar lauk lewat `?hari=&lauk=`; tidak mengubah fakta/iterasi, dicek tes J1–J5),
    total vs target + camilan (jenis dari strategi, `camilan.ts`) bila kurang > 10%, lalu porsi tambahan (+½ kepalan nasi / +½ lauk,
-   maks. +2 kepalan & +1 lauk per makan, mulai makan siang) sampai ≥ 90% target, atau pengurangan nasi −½ kepalan
-   (mulai makan malam, maks. −1 kepalan, sisa ≥ ½ kepalan) bila > 110% target; porsi dasar KB/PR tidak berubah.
+   maks. +2 kepalan & +1 lauk per makan, mulai makan siang) bila kurang > 10%, atau pengurangan nasi −½ kepalan
+   (mulai makan malam, maks. −1 kepalan, sisa ≥ ½ kepalan) bila > 110% target; keduanya berhenti saat total paling dekat ke target (≥ 90%); porsi dasar KB/PR tidak berubah.
    Saran protein bila < 90%, program olahraga (`olahraga.ts`).
 Jangan ganti engine ke pendekatan lain (filter biasa, skor, dsb.) tanpa diminta.
 
