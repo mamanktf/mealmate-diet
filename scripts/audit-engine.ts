@@ -12,7 +12,7 @@
 import { forwardChaining } from "../lib/engine/forward-chaining";
 import { closure, semuaKombinasiPremis } from "../lib/engine/basis-pengetahuan";
 import { konsultasi, hitungRingkasan } from "../lib/engine/konsultasi";
-import type { Aktivitas, JenisKelamin, Profil, Program } from "../lib/engine/gizi";
+import { MIN_KALORI, type Aktivitas, type JenisKelamin, type Profil, type Program } from "../lib/engine/gizi";
 import { ambilBasisPengetahuan } from "../lib/data";
 
 async function main() {
@@ -71,7 +71,17 @@ async function main() {
       const r = h.rencana;
       if (!r || r.jadwal.length !== makan) catat(`jadwal makan tidak sesuai untuk ${label}`);
       if (h.piring.length !== 4 || h.piring.some((p) => !(p.energi >= 0) || !p.takaran.gram)) catat(`kartu porsi tidak lengkap untuk ${label}`);
-      if (r && (r.total.energi <= 0 || r.total.energi < r.totalPiring.energi)) catat(`total energi tidak masuk akal untuk ${label}`);
+      if (r) {
+        // total = porsi dasar + buah + camilan + tambahan − pengurangan
+        const hitungUlang = r.totalPiring.energi + r.camilan.reduce((t, c) => t + c.energi, 0) + r.tambahan.energi - r.pengurangan.energi;
+        if (r.total.energi <= 0 || Math.abs(r.total.energi - hitungUlang) > 1) catat(`total energi tidak masuk akal untuk ${label}`);
+        // pengurangan tidak boleh membuat total di bawah batas aman, dan tidak bersamaan dengan tambahan
+        if (r.pengurangan.energi > 0 && (r.total.energi < Math.max(h.ringkasan.targetKalori * 0.9, MIN_KALORI[profil.jk]) - 1 || r.tambahan.energi > 0))
+          catat(`pengurangan porsi berlebihan untuk ${label}`);
+        // nasi per makan (dasar + penyesuaian) tidak kurang dari ½ kepalan
+        if (r.jadwal.some((m) => m.isi[0].energi + m.tambahan.filter((x) => x.bagian === "karbo").reduce((t, x) => t + x.energi, 0) < 87))
+          catat(`nasi kurang dari ½ kepalan untuk ${label}`);
+      }
       if (h.ringkasan.targetKalori < (jk === "P" ? 1200 : 1500) && h.ringkasan.strategi === "defisit") catat(`target di bawah batas minimal untuk ${label}`);
       if (h.olahraga.program !== (fk.has("O1") ? "O1" : fk.has("O3") ? "O3" : "O2")) catat(`program olahraga tidak sesuai untuk ${label}`);
       kelasTercapai.add(h.ringkasan.kelasTarget);

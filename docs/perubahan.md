@@ -115,6 +115,12 @@ menghitung kalori porsi, dan menu menjadi ide masakan.
   bergiliran mulai makan siang, maksimal +2 kepalan nasi dan +1 porsi lauk per makan. Hasilnya, kasus kurang tinggal
   0–12%, semuanya target sangat tinggi (±2.900–4.000 kkal) dengan makan 3x; untuk itu aplikasi menyarankan makan
   4x/5x. Rule, fakta, tabel Q, dan paket P tidak berubah (tes G7–G8).
+- **Pengurangan nasi bila total berlebih.** Kebalikan dari porsi tambahan: jika total > 110% target, nasi dikurangi
+  ½ kepalan bergiliran mulai makan malam (maks. −1 kepalan per makan, nasi tersisa minimal ½ kepalan, total tidak
+  turun di bawah 90% target/batas minimal). Kasus "lebih" pada bulking nasi 1½ kepalan turun dari 39% ke 1,5%, dan
+  pada bulking nasi 2 kepalan dari 18% ke 0%. Sisa kasus lebih (paling banyak diet nasi ½ kepalan, 6,8%) terjadi
+  karena nasi sudah minimal ½ kepalan; kelebihannya dari lauk/minyak, jadi saran yang muncul adalah memilih lauk
+  rendah lemak dan mengurangi minyak (tes G9, audit memeriksa total = dasar + camilan + tambahan − pengurangan).
 - **Fitur akun dihapus** (keputusan kelompok): tidak menambah nilai pada proses inferensi yang dinilai, tidak bisa
   dipakai di versi Vercel (mode demo), dan menambah setup (`SESSION_SECRET`, tabel baru) serta pertanyaan keamanan.
   Dihapus: `app/masuk`, `app/akun`, `lib/sesi.ts`, `lib/batas-percobaan.ts`, `lib/akun.ts`, `components/TombolAkun.tsx`,

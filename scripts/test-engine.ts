@@ -112,12 +112,22 @@ async function main() {
   cek("G7. total masih kurang setelah camilan → porsi tambahan sampai ≥ 90% target, porsi dasar tetap", [jaga, dietE2, dietE1, contoh].every((h) => {
     const r = h.rencana!;
     const dasarTetap = r.jadwal.every((m) => m.isi[0].kode === h.paket!.kb && m.isi[1].kode === h.paket!.pr);
-    const jumlahTambahan = r.jadwal.reduce((t, m) => t + m.tambahan.reduce((a, x) => a + x.energi, 0), 0);
+    const jumlahTambahan = r.jadwal.reduce((t, m) => t + m.tambahan.filter((x) => x.kode === "+").reduce((a, x) => a + x.energi, 0), 0);
     return dasarTetap && jumlahTambahan === r.tambahan.energi && r.total.energi >= h.ringkasan.targetKalori * 0.9;
   }));
   cek("G8. porsi tambahan dimulai dari makan siang & ada saran yang menjelaskannya", (() => {
     const r = jaga.rencana!;
     return r.tambahan.energi === 0 || (r.jadwal[1].tambahan.length > 0 && r.saran.some((s) => s.jenis === "tambahan"));
+  })());
+
+  cek("G9. total lebih > 10% → nasi dikurangi (mulai makan malam) sampai ≤ 110% target, porsi dasar tetap, nasi ≥ ½ kepalan", (() => {
+    const h = konsultasi(bp, masuk({ jk: "L", umur: 21, bb: 55, tb: 165, aktivitas: "rendah", program: "bulking" }, 5, true));
+    const r = h.rencana!;
+    const malam = r.jadwal[r.jadwal.length - 1];
+    return r.totalPiring.energi > h.ringkasan.targetKalori * 1.1 && r.pengurangan.energi > 0
+      && r.total.energi <= h.ringkasan.targetKalori * 1.1 && malam.tambahan.some((x) => x.kode === "-")
+      && r.jadwal.every((m) => m.isi[0].kode === h.paket!.kb && m.isi[0].energi + m.tambahan.reduce((t, x) => t + x.energi, 0) >= 87)
+      && r.saran.some((s) => s.jenis === "pengurangan");
   })());
 
   console.log("\nSkenario jadwal (hari & tukar lauk, setelah inferensi)");
