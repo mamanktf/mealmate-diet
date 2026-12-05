@@ -142,10 +142,13 @@ menghitung kalori porsi, dan menu menjadi ide masakan.
   > 10%) tiap langkah ½ kepalan / ½ lauk diambil selama hasilnya lebih dekat ke target, tanpa turun di bawah batas aman.
   Hasil pada 25.920 kombinasi input: median 99% target untuk ketiga program; ±10% target 89–94%. Label "sudah pas"
   tetap ±10%. Tes G10.
+- **Link sumber dicek ulang (Desember 2026).** 5 DOI jurnal (Helms, Morton, Jäger, Gibson, Iraki) cocok dengan
+  data Crossref (judul, penulis, jurnal, volume, halaman). Link detikHealth sebelumnya tanpa judul artikel sehingga
+  404; sekarang memakai URL lengkap. binaraga.net tidak bisa dibuka, jadi memakai arsip Wayback Machine
+  (15 Maret 2026) yang isinya sudah dicek (½ kepal untuk turun berat, 1–2 kepal untuk menambah otot).
 
 ## Yang belum
 
 - Link video kanal YouTube "Dunia Ade Rai" masih "[link video menyusul]".
-- DOI jurnal di `lib/engine/sumber.ts` perlu dicek ulang.
 - Harga bahan masih perkiraan.
 - Dokumen konsep (.docx) belum disesuaikan dengan Kepalin.

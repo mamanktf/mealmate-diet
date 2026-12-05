@@ -150,10 +150,10 @@ Dari 4 × 2 × 2 × 3 = 48 kemungkinan, ada 8 kombinasi KB × PR × LM yang terc
 
 | Singkatan | Sumber |
 |---|---|
-| dr. Fiastuti Witjaksono, SpGK(K) | detikHealth, https://health.detik.com/diet/d-3500353 |
-| Ade Rai | Program diet Ade Rai, https://binaraga.net/aderai/program-diet-ade-rai.html |
-| Ade Rai (detikHealth) | https://health.detik.com/diet/d-7029266 |
-| dr. Igus Ulfa Yaze, SpGK | detikHealth, https://health.detik.com/diet/d-8703936 |
+| dr. Fiastuti Witjaksono, SpGK(K) | detikHealth, https://health.detik.com/diet/d-3500353/cara-mudah-tentukan-porsi-makan-yang-sehat-dengan-menggunakan-tangan |
+| Ade Rai | Program diet Ade Rai, http://web.archive.org/web/20260315085730/https://binaraga.net/aderai/program-diet-ade-rai.html (arsip; situs asli sedang tidak bisa dibuka) |
+| Ade Rai (detikHealth) | https://health.detik.com/diet/d-7029266/bukan-nasi-putih-ini-musuh-nomor-satu-orang-diet-kata-ade-rai |
+| dr. Igus Ulfa Yaze, SpGK | detikHealth, https://health.detik.com/diet/d-8703936/harus-selalu-timbang-makanan-saat-diet-begini-kata-dokter-gizi |
 | Helms dkk. 2014 | JISSN, doi:10.1186/1550-2783-11-20 |
 | Morton dkk. 2018 | Br J Sports Med, doi:10.1136/bjsports-2017-097608 |
 | Jäger dkk. 2017 (ISSN) | JISSN, doi:10.1186/s12970-017-0177-8 |

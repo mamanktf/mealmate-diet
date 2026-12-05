@@ -18,7 +18,7 @@ export const SUMBER: Sumber[] = [
     kelompok: "pakar",
     singkat: "dr. Fiastuti Witjaksono, SpGK(K)",
     judul: "dr. Fiastuti Witjaksono, SpGK(K), dokter spesialis gizi klinik – detikHealth, 14 Mei 2017",
-    url: "https://health.detik.com/diet/d-3500353",
+    url: "https://health.detik.com/diet/d-3500353/cara-mudah-tentukan-porsi-makan-yang-sehat-dengan-menggunakan-tangan",
     poin: [
       "Lauk 1 telapak tangan tanpa jari tiap makan.",
       "Nasi maksimal 1 kepalan tangan tiap makan.",
@@ -31,8 +31,8 @@ export const SUMBER: Sumber[] = [
     id: "aderai",
     kelompok: "pakar",
     singkat: "Ade Rai",
-    judul: "Ade Rai – Program Diet Ade Rai (binaraga.net)",
-    url: "https://binaraga.net/aderai/program-diet-ade-rai.html",
+    judul: "Ade Rai – Program Diet Ade Rai (binaraga.net; arsip Wayback Machine 15 Maret 2026, situs asli sedang tidak bisa dibuka)",
+    url: "http://web.archive.org/web/20260315085730/https://binaraga.net/aderai/program-diet-ade-rai.html",
     poin: [
       "Protein 1 telapak tangan tiap makan.",
       "Karbohidrat ½ kepalan untuk menurunkan berat, 1–2 kepalan untuk menambah otot.",
@@ -44,8 +44,8 @@ export const SUMBER: Sumber[] = [
     id: "aderai-detik",
     kelompok: "pakar",
     singkat: "Ade Rai (detikHealth)",
-    judul: "Ade Rai – detikHealth",
-    url: "https://health.detik.com/diet/d-7029266",
+    judul: "Ade Rai – detikHealth, 10 November 2023",
+    url: "https://health.detik.com/diet/d-7029266/bukan-nasi-putih-ini-musuh-nomor-satu-orang-diet-kata-ade-rai",
     poin: ["Musuh utama diet adalah minyak goreng dan gula pasir."],
   },
   {
@@ -53,7 +53,7 @@ export const SUMBER: Sumber[] = [
     kelompok: "pakar",
     singkat: "dr. Igus Ulfa Yaze, SpGK",
     judul: "dr. Igus Ulfa Yaze, SpGK, dokter spesialis gizi klinik – detikHealth, 13 Oktober 2026",
-    url: "https://health.detik.com/diet/d-8703936",
+    url: "https://health.detik.com/diet/d-8703936/harus-selalu-timbang-makanan-saat-diet-begini-kata-dokter-gizi",
     poin: ["Tidak perlu menimbang makanan terus-menerus; cukup pakai takaran rumahan."],
   },
 

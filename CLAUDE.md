@@ -64,5 +64,5 @@ Jangan ganti engine ke pendekatan lain (filter biasa, skor, dsb.) tanpa diminta.
 - Sumber pakar: dr. Fiastuti Witjaksono, Ade Rai, dr. Igus Ulfa Yaze; studi Helms 2014, Morton 2018, Jäger 2017, Gibson 2016, Iraki 2019;
   pedoman Permenkes 41/2014, TKPI 2017, WHO 2020. JANGAN mengarang link; video "Dunia Ade Rai" masih "[link video menyusul]".
 - Jangan tulis nilai rahasia asli (password, dsb.) ke file mana pun.
-- Yang belum: link video Ade Rai, cek ulang DOI, harga masih perkiraan, dokumen konsep (.docx) belum versi Kepalin.
+- Yang belum: link video Ade Rai, harga masih perkiraan, dokumen konsep (.docx) belum versi Kepalin.
   Riwayat perubahan & keputusan: `docs/perubahan.md`.

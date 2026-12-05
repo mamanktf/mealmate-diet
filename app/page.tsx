@@ -115,7 +115,7 @@ export default function Beranda() {
             </ul>
             <p className="mt-4 text-xs text-brand-200">
               dr. Fiastuti Witjaksono, SpGK(K) –{" "}
-              <a href="https://health.detik.com/diet/d-3500353" target="_blank" rel="noreferrer" className="underline decoration-lime/60 underline-offset-2 hover:text-white">detikHealth, 14 Mei 2017</a>
+              <a href="https://health.detik.com/diet/d-3500353/cara-mudah-tentukan-porsi-makan-yang-sehat-dengan-menggunakan-tangan" target="_blank" rel="noreferrer" className="underline decoration-lime/60 underline-offset-2 hover:text-white">detikHealth, 14 Mei 2017</a>
             </p>
           </div>
           <div className="flex flex-col justify-between gap-4 rounded-3xl border border-line bg-white p-5 sm:p-7">
@@ -126,7 +126,7 @@ export default function Beranda() {
               </p>
               <p className="mt-3 text-xs text-muted">
                 dr. Igus Ulfa Yaze, SpGK –{" "}
-                <a href="https://health.detik.com/diet/d-8703936" target="_blank" rel="noreferrer" className="underline underline-offset-2 hover:text-ink">detikHealth</a>
+                <a href="https://health.detik.com/diet/d-8703936/harus-selalu-timbang-makanan-saat-diet-begini-kata-dokter-gizi" target="_blank" rel="noreferrer" className="underline underline-offset-2 hover:text-ink">detikHealth</a>
               </p>
             </div>
             <p className="rounded-2xl bg-cream p-3.5 text-[13px] leading-relaxed text-muted">
