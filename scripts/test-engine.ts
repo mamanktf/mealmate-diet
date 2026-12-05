@@ -109,6 +109,17 @@ async function main() {
   cek("G5. bulking → target di atas kebutuhan harian", bulkBeban.ringkasan.targetKalori > bulkBeban.ringkasan.tdee);
   cek("G6. alasan ditelusuri dari rule yang terpenuhi, masing-masing punya sumber", contoh.alasan.length > 0 && contoh.alasan.every((a) => a.sumber.length > 0 && a.alasan.length > 0));
 
+  cek("G7. total masih kurang setelah camilan → porsi tambahan sampai ≥ 90% target, porsi dasar tetap", [jaga, dietE2, dietE1, contoh].every((h) => {
+    const r = h.rencana!;
+    const dasarTetap = r.jadwal.every((m) => m.isi[0].kode === h.paket!.kb && m.isi[1].kode === h.paket!.pr);
+    const jumlahTambahan = r.jadwal.reduce((t, m) => t + m.tambahan.reduce((a, x) => a + x.energi, 0), 0);
+    return dasarTetap && jumlahTambahan === r.tambahan.energi && r.total.energi >= h.ringkasan.targetKalori * 0.9;
+  }));
+  cek("G8. porsi tambahan dimulai dari makan siang & ada saran yang menjelaskannya", (() => {
+    const r = jaga.rencana!;
+    return r.tambahan.energi === 0 || (r.jadwal[1].tambahan.length > 0 && r.saran.some((s) => s.jenis === "tambahan"));
+  })());
+
   console.log("\nSkenario jadwal (hari & tukar lauk, setelah inferensi)");
   const input4x = { profil: { jk: "P", umur: 20, bb: 58, tb: 158, aktivitas: "rendah", program: "diet" }, makan: 4, beban: false } as const;
   const selasa = konsultasi(bp, input4x, { hari: 1 });

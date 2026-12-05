@@ -55,7 +55,8 @@ export default async function Simulasi({ searchParams }: Props) {
           {hasil.rencana && (
             <p className="text-sm text-muted">
               Setelah inferensi: {hasil.rencana.jadwal.map((j) => `${j.waktu} (${j.lauk.id}) ${j.energi} kkal`).join(" · ")} + buah {hasil.buah.energi} kkal
-              {hasil.rencana.camilan.length > 0 && ` + camilan ${hasil.rencana.camilan.map((c) => c.nama.toLowerCase()).join(", ")}`} = <b className="text-ink">{hasil.rencana.total.energi} kkal, {hasil.rencana.total.protein} g protein</b>
+              {hasil.rencana.camilan.length > 0 && ` + camilan ${hasil.rencana.camilan.map((c) => c.nama.toLowerCase()).join(", ")}`}
+              {hasil.rencana.tambahan.energi > 0 && ` + porsi tambahan ${hasil.rencana.tambahan.energi} kkal (${hasil.rencana.jadwal.filter((j) => j.tambahan.length).map((j) => `${j.waktu}: ${j.tambahan.map((x) => x.takaran.rumahan).join(", ")}`).join("; ")})`} =<b className="text-ink">{hasil.rencana.total.energi} kkal, {hasil.rencana.total.protein} g protein</b>
             </p>
           )}
           <Link href={`/hasil?${keQuery(input)}`} target="_blank" className="inline-flex items-center gap-1.5 text-sm font-semibold text-brand-600">

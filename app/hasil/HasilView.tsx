@@ -240,14 +240,15 @@ function TabPorsi({ hasil, q }: { hasil: HasilKonsultasi; q: string }) {
           <Bar label="Protein" nilai={rencana.total.protein} target={r.targetProtein} satuan="g" persen={persenP} />
           <p className="mt-3 text-[11px] leading-relaxed text-muted">
             Porsi utama + buah: {angka(rencana.totalPiring.energi)} kkal, {angka(rencana.totalPiring.protein)} g protein
-            {rencana.camilan.length > 0 && ` · camilan: +${angka(rencana.total.energi - rencana.totalPiring.energi)} kkal`}. Angka perkiraan karena takaran tangan tiap orang berbeda.
+            {rencana.camilan.length > 0 && ` · camilan: +${angka(rencana.camilan.reduce((t, c) => t + c.energi, 0))} kkal`}
+            {rencana.tambahan.energi > 0 && ` · porsi tambahan: +${angka(rencana.tambahan.energi)} kkal`}. Angka perkiraan karena takaran tangan tiap orang berbeda.
           </p>
         </section>
 
         {rencana.saran.length > 0 && (
           <section className="space-y-2">
             {rencana.saran.map((s) => (
-              <p key={s.teks} className={`flex gap-2.5 rounded-2xl p-3.5 text-[13px] leading-relaxed ${s.jenis === "pas" ? "bg-brand-50 text-brand-800" : s.jenis === "lebih" ? "bg-sky-50 text-sky-600" : "bg-sun-50 text-sun-700"}`}>
+              <p key={s.teks} className={`flex gap-2.5 rounded-2xl p-3.5 text-[13px] leading-relaxed ${s.jenis === "pas" ? "bg-brand-50 text-brand-800" : s.jenis === "tambahan" ? "bg-lime-soft text-hutan" : s.jenis === "lebih" ? "bg-sky-50 text-sky-600" : "bg-sun-50 text-sun-700"}`}>
                 <Lightbulb className="mt-0.5 size-4 shrink-0" /> {s.teks}
               </p>
             ))}
@@ -326,10 +327,19 @@ function BarisJadwal({ m, mode, garis, pilihan, hrefLauk }: BarisProps) {
               <span key={b.bagian}>{i > 0 && <span className="text-muted"> · </span>}<span className={b.bagian === "protein" ? "font-bold" : ""}>{singkat(b, mode, m.lauk.id)}</span></span>
             ))}
           </p>
+          {m.tambahan.length > 0 && (
+            <p className="mt-1 flex flex-wrap gap-1">
+              {m.tambahan.map((x) => (
+                <span key={x.bagian} className="rounded-full bg-lime-soft px-2 py-0.5 text-[11px] font-bold text-lime-700" title="Porsi tambahan agar total sesuai targetmu">
+                  {x.takaran[mode]} tambahan
+                </span>
+              ))}
+            </p>
+          )}
         </div>
         <div className="shrink-0 text-right tabular-nums">
-          <p className="font-extrabold">{angka(m.energi)}</p>
-          <p className="text-[11px] text-muted">kkal · {Math.round(m.protein)} g</p>
+          <p className="font-extrabold">{angka(m.energi + m.tambahan.reduce((t, x) => t + x.energi, 0))}</p>
+          <p className="text-[11px] text-muted">kkal · {Math.round(m.protein + m.tambahan.reduce((t, x) => t + x.protein, 0))} g</p>
         </div>
       </div>
       <details className="group mt-2 border-t border-line pt-2">

@@ -109,6 +109,12 @@ menghitung kalori porsi, dan menu menjadi ide masakan.
   dan hari lain bisa dipilih lewat `?hari=1..7`. Lauk tiap waktu makan bisa ditukar lewat `?lauk=` (id dipisah koma,
   kosong = bawaan). Total, camilan, dan saran dihitung ulang di server dengan fungsi yang sama.
   Yang berubah hanya jenis lauk; ukuran (PR1/PR2), fakta, iterasi Queue Q, dan paket P tidak berubah (tes J1–J5).
+- **Porsi tambahan setelah camilan.** Paket porsi hasil rule berukuran tetap (tangan), sedangkan target kalori
+  dihitung per orang, sehingga sebelumnya 46–71% kombinasi input berakhir kurang > 10% dari target. Sekarang, jika
+  setelah camilan total masih kurang, ditambahkan +½ kepalan nasi (atau +½ porsi lauk jika protein juga kurang)
+  bergiliran mulai makan siang, maksimal +2 kepalan nasi dan +1 porsi lauk per makan. Hasilnya, kasus kurang tinggal
+  0–12%, semuanya target sangat tinggi (±2.900–4.000 kkal) dengan makan 3x; untuk itu aplikasi menyarankan makan
+  4x/5x. Rule, fakta, tabel Q, dan paket P tidak berubah (tes G7–G8).
 - **Fitur akun dihapus** (keputusan kelompok): tidak menambah nilai pada proses inferensi yang dinilai, tidak bisa
   dipakai di versi Vercel (mode demo), dan menambah setup (`SESSION_SECRET`, tabel baru) serta pertanyaan keamanan.
   Dihapus: `app/masuk`, `app/akun`, `lib/sesi.ts`, `lib/batas-percobaan.ts`, `lib/akun.ts`, `components/TombolAkun.tsx`,

@@ -165,9 +165,10 @@ export type WaktuMakan = {
   lauk: Lauk;
   laukAsal: Lauk["id"]; // lauk bawaan giliran hari itu
   ditukar: boolean; // true jika pengguna memilih lauk lain
-  isi: IsiPiring[]; // karbo, protein, sayur, minyak
-  energi: number;
+  isi: IsiPiring[]; // porsi dasar hasil inferensi: karbo, protein, sayur, minyak
+  energi: number; // porsi dasar saja
   protein: number;
+  tambahan: IsiPiring[]; // porsi tambahan agar total sesuai target (setelah inferensi), boleh kosong
 };
 
 /** Hari dibatasi 0–6; nilai lain dianggap Senin. */
@@ -181,12 +182,12 @@ export function susunJadwal(bp: BasisPengetahuan, paket: Paket, pilih: PilihanJa
     const ganti = LAUK.find((l) => l.id === pilih.lauk?.[i]);
     const lauk = ganti ?? asal;
     const isi = [bagianKarbo(bp.bahan, paket.kb), bagianProtein(bp.bahan, paket.pr, lauk), bagianSayur(bp.bahan, SAYUR[(geser + i) % SAYUR.length]), bagianMinyak(paket.lm)];
-    return { ...w, lauk, laukAsal: asal.id, ditukar: lauk.id !== asal.id, isi, energi: isi.reduce((t, x) => t + x.energi, 0), protein: Math.round(isi.reduce((t, x) => t + x.protein, 0) * 10) / 10 };
+    return { ...w, lauk, laukAsal: asal.id, ditukar: lauk.id !== asal.id, isi, tambahan: [] as IsiPiring[], energi: isi.reduce((t, x) => t + x.energi, 0), protein: Math.round(isi.reduce((t, x) => t + x.protein, 0) * 10) / 10 };
   });
 }
 
 // ---------------------------------------------------------------- total & saran
-export type Saran = { jenis: "camilan" | "kurang" | "lebih" | "protein" | "minimal" | "pas"; teks: string };
+export type Saran = { jenis: "camilan" | "tambahan" | "kurang" | "lebih" | "protein" | "minimal" | "pas"; teks: string };
 export type RencanaHarian = {
   hari: number; // 0 = Senin … 6 = Minggu
   jadwal: WaktuMakan[];
@@ -195,7 +196,8 @@ export type RencanaHarian = {
   totalPiring: { energi: number; protein: number }; // semua waktu makan + buah
   jenisCamilan: JenisCamilan;
   camilan: Camilan[]; // ditambahkan jika total kurang
-  total: { energi: number; protein: number }; // termasuk camilan
+  tambahan: { energi: number; protein: number }; // jumlah semua porsi tambahan di jadwal
+  total: { energi: number; protein: number }; // termasuk camilan & porsi tambahan
   proteinTambahan: { nama: string; takaran: string; protein: number; jumlah: number }[];
   saran: Saran[];
 };
@@ -236,6 +238,13 @@ export function rencanaHarian(
     energi += c.energi;
     protein += c.protein;
   }
+
+  // Porsi tambahan: jika setelah camilan total masih kurang > 10%, tambah ½ kepalan nasi (atau ½ porsi lauk bila
+  // protein juga kurang) bergiliran mulai makan siang, sampai total masuk rentang target. Porsi dasar (KB/PR hasil
+  // inferensi) tidak berubah; tambahan ditampilkan terpisah di jadwal.
+  const tambahan = tambahPorsi(bp.bahan, paket.pr, jadwal, { energi, protein }, { batasBawah, targetProtein: t.targetProtein });
+  energi += tambahan.energi;
+  protein += tambahan.protein;
   protein = Math.round(protein * 10) / 10;
 
   const kurangAwal = t.targetKalori - totalPiring.energi;
@@ -246,15 +255,31 @@ export function rencanaHarian(
       jenis: "camilan",
       teks: `Porsi utama kurang ±${fmt(kurangAwal)} kkal dari target. Tambahkan camilan: ${camilan.map((c) => `${c.nama.toLowerCase()} (${c.takaran})`).join(" dan ")}.`,
     });
+  const diTambah = jadwal.filter((m) => m.tambahan.length);
+  if (diTambah.length)
+    saran.push({
+      jenis: "tambahan",
+      teks: `Supaya pas dengan targetmu, ada porsi tambahan di ${gabung(diTambah.map((m) => m.waktu.toLowerCase()))} (sudah dihitung di total). Porsi dasar tetap sama.${
+        jadwal.length < 5 && diTambah.some((m) => m.tambahan.some((x) => x.bagian === "karbo" && x.energi >= KKAL_PER_KEPALAN * 1.5))
+          ? ` Porsinya jadi cukup besar sekali makan; kalau terasa berat, pilih makan ${jadwal.length + 1}x atau 5x sehari.`
+          : ""
+      }`,
+    });
   if (energi < batasBawah) {
     const sisa = t.targetKalori - energi;
-    saran.push({ jenis: "kurang", teks: `Masih kurang ±${fmt(sisa)} kkal. Tambah ½ kepalan nasi (±88 kkal) di ${Math.min(jadwal.length, Math.max(1, Math.round(sisa / 88)))} kali makan.` });
+    // porsi tambahan sudah maksimal: target terlalu tinggi untuk frekuensi makan ini
+    saran.push({
+      jenis: "kurang",
+      teks: jadwal.length < 5
+        ? `Masih kurang ±${fmt(sisa)} kkal karena targetmu tinggi untuk makan ${jadwal.length}x sehari. Coba pilih makan ${jadwal.length + 1}x atau 5x sehari di langkah Kebiasaan supaya porsinya tidak terlalu besar sekali makan.`
+        : `Masih kurang ±${fmt(sisa)} kkal. Tambah camilan padat energi (mis. pisang + susu, roti selai kacang) di sela waktu makan.`,
+    });
   } else if (energi > t.targetKalori * 1.1) {
     saran.push({
       jenis: "lebih",
       teks: `Total sekitar ${fmt(energi - t.targetKalori)} kkal di atas target. Tidak apa-apa sesekali, tapi kalau beratmu tidak bergerak sesuai tujuan setelah 2 minggu, kurangi nasi ½ kepalan di makan malam.`,
     });
-  } else if (!camilan.length) {
+  } else if (!camilan.length && !diTambah.length) {
     saran.push({ jenis: "pas", teks: "Total porsi sehari sudah pas dengan target (selisih di bawah 10%)." });
   }
 
@@ -269,7 +294,61 @@ export function rencanaHarian(
     saran.push({ jenis: "protein", teks: `Protein masih kurang ±${Math.ceil(kurangProtein)} g dari target ${t.targetProtein} g. Tambahkan sumber protein di bawah, atau naikkan lauk sedikit di salah satu waktu makan.` });
   }
 
-  return { hari: hariValid(pilih.hari), jadwal, pilihanLauk, buah, totalPiring, jenisCamilan, camilan, total: { energi, protein }, proteinTambahan, saran };
+  return { hari: hariValid(pilih.hari), jadwal, pilihanLauk, buah, totalPiring, jenisCamilan, camilan, tambahan, total: { energi, protein }, proteinTambahan, saran };
+}
+
+const gabung = (x: string[]) => (x.length < 2 ? x.join("") : `${x.slice(0, -1).join(", ")} dan ${x[x.length - 1]}`);
+
+/** Urutan waktu makan yang diberi tambahan lebih dulu (indeks jadwal): makan siang, makan malam, lalu sisanya. */
+const URUTAN_TAMBAHAN: Record<number, number[]> = { 3: [1, 2, 0], 4: [1, 3, 0, 2], 5: [2, 4, 0, 1, 3] };
+const MAKS_NASI_TAMBAHAN = 4; // per waktu makan, dalam ½ kepalan (maks. +2 kepalan)
+const MAKS_LAUK_TAMBAHAN = 2; // per waktu makan, dalam ½ porsi lauk (maks. +1 porsi)
+
+/** Menambah porsi ke `jadwal` (mengisi `tambahan` tiap waktu makan) dan mengembalikan jumlah energi & proteinnya. */
+function tambahPorsi(
+  bahan: BahanKB[], pr: KodePR, jadwal: WaktuMakan[],
+  awal: { energi: number; protein: number }, batas: { batasBawah: number; targetProtein: number },
+) {
+  const nasi = jadwal.map(() => 0);
+  const lauk = jadwal.map(() => 0);
+  const giziNasi = hitung(giziBahan(bahan, "Nasi"), GRAM_PER_KEPALAN / 2);
+  const setengahNasi = { energi: KKAL_PER_KEPALAN / 2, protein: giziNasi.protein };
+  const setengahLauk = (m: WaktuMakan) => hitung(giziBahan(bahan, m.lauk.bahan), GRAM_LAUK[pr] / 2);
+  const urutan = URUTAN_TAMBAHAN[jadwal.length] ?? jadwal.map((_, i) => i);
+  let { energi, protein } = awal;
+  for (let langkah = 0; energi < batas.batasBawah && langkah < jadwal.length * (MAKS_NASI_TAMBAHAN + MAKS_LAUK_TAMBAHAN); langkah++) {
+    const i = urutan[langkah % urutan.length];
+    if (protein < batas.targetProtein * 0.9 && lauk[i] < MAKS_LAUK_TAMBAHAN) {
+      const g = setengahLauk(jadwal[i]);
+      lauk[i]++; energi += g.energi; protein += g.protein;
+    } else if (nasi[i] < MAKS_NASI_TAMBAHAN) {
+      nasi[i]++; energi += setengahNasi.energi; protein += setengahNasi.protein;
+    }
+  }
+  const total = { energi: 0, protein: 0 };
+  jadwal.forEach((m, i) => {
+    if (nasi[i]) {
+      const n = nasi[i];
+      const isi: IsiPiring = {
+        bagian: "karbo", kode: "+", judul: "Tambahan nasi", isi: "Nasi putih", ikon: "nasi",
+        takaran: { tangan: `+${pecahan(n / 2)} kepalan nasi`, rumahan: `+${3 * n} sdm nasi`, gram: `+${(GRAM_PER_KEPALAN / 2) * n} g nasi` },
+        energi: Math.round(n * setengahNasi.energi), protein: Math.round(n * setengahNasi.protein * 10) / 10,
+      };
+      m.tambahan.push(isi);
+    }
+    if (lauk[i]) {
+      const n = lauk[i];
+      const g = setengahLauk(m);
+      const nama = m.lauk.nama.split(" (")[0].toLowerCase();
+      m.tambahan.push({
+        bagian: "protein", kode: "+", judul: "Tambahan lauk", isi: m.lauk.nama, ikon: m.lauk.ikon,
+        takaran: { tangan: `+${pecahan(n / 2)} telapak ${nama}`, rumahan: `+${pecahan(n / 2)} porsi ${nama}`, gram: `+${(GRAM_LAUK[pr] / 2) * n} g ${nama}` },
+        energi: n * g.energi, protein: Math.round(n * g.protein * 10) / 10,
+      });
+    }
+    for (const x of m.tambahan) { total.energi += x.energi; total.protein += x.protein; }
+  });
+  return { energi: Math.round(total.energi), protein: Math.round(total.protein * 10) / 10 };
 }
 
 export { pecahan };

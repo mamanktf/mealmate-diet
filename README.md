@@ -63,7 +63,7 @@ Jalankan `npm run setup` agar struktur tabel `bahan`/`menu` terbaru dan data con
 ### Menguji mesin inferensi
 
 ```bash
-npm run test:engine    # 33 pengujian: contoh slide, contoh penelusuran lengkap, skenario porsi, rencana, jadwal, olahraga
+npm run test:engine    # 35 pengujian: contoh slide, contoh penelusuran lengkap, skenario porsi, rencana, jadwal, olahraga
 npm run audit:engine   # 162 kombinasi premis + 25.920 kombinasi input: Queue Q vs closure, tepat satu paket P, dll.
 npm run build          # cek type & build
 ```
@@ -130,7 +130,9 @@ Proses inferensi teknis (kode fakta, rule, tabel iterasi No | Q | R | K, tree) h
 5. **Setelah inferensi:**
    - paket P diubah ke 3 satuan dan disusun jadwal makan (lauk & sayur bergiliran per hari Senin–Minggu, lauk bisa ditukar
      lewat `?hari=1..7&lauk=telur,,tempe`; hanya jenis lauk yang berubah, ukurannya tetap hasil inferensi);
-   - total harian dibandingkan target, lalu ditambah camilan bila kurang > 10% dan saran protein bila kurang > 10%;
+   - total harian dibandingkan target: bila kurang > 10% ditambah camilan, lalu **porsi tambahan** (+½ kepalan nasi, atau
+     +½ porsi lauk bila protein juga kurang) bergiliran mulai makan siang sampai total masuk target. Porsi dasar hasil
+     rule tidak berubah; tambahan ditampilkan terpisah di jadwal. Saran protein bila protein kurang > 10%;
    - program olahraga disusun dari O.
 
 Contoh penelusuran lengkap ada di [docs/ringkasan-rule.md](docs/ringkasan-rule.md).
