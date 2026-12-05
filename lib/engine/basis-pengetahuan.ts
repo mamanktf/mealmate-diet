@@ -1,34 +1,34 @@
-// Basis pengetahuan MealMate dalam bentuk kode fakta dan rule IF–THEN,
-// mengikuti tahapan persiapan pada materi Pertemuan 9.
+// Basis pengetahuan Kepalin dalam bentuk kode fakta dan rule IF–THEN,
+// mengikuti tahapan persiapan pada materi SBP Pertemuan 9.
 //
-// Kode fakta (premis dari user):
-//   G1..G3  tujuan cutting / jaga berat / bulking
+// Kode fakta – PREMIS (dari user / dihitung dari data user):
+//   G1..G3  program diet / jaga berat / bulking
 //   I1..I3  kategori IMT kurus / normal / di atas normal (dihitung dari BB & TB)
-//   L1..L3  tingkat aktivitas rendah / sedang / tinggi
-//   A1..An  bahan tersedia              (satu kode per bahan)
-//   B1      boleh belanja
-//   B2..B4  budget belanja per porsi    (≤ Rp5.000, ≤ Rp10.000, ≤ Rp20.000)
-//   W1..W4  waktu masak maksimal        (15, 30, 45, 60 menit)
-// Kode subgoal (kesimpulan):
-//   Z1..Z2  rule pengaman (tujuan tidak disarankan)
+//   L1..L3  tingkat aktivitas rendah / sedang / tinggi (dipakai di perhitungan kebutuhan energi)
+//   E1..E3  target energi < 1.800 / 1.800–2.500 / > 2.500 kkal per hari (dihitung dari target)
+//   M1..M3  makan 3x / 4x / 5x sehari
+//   X0, X1  belum rutin / sudah rutin latihan beban
+// Kode fakta – SUBGOAL & KONKLUSI:
+//   Z1, Z2  rule pengaman (program tidak disarankan)
 //   D1..D3  strategi defisit / pemeliharaan / surplus
-//   H1..H3  menu energi rendah / sedang / tinggi sesuai strategi
-//   O1..O3  program olahraga cutting / jaga berat / bulking
-//   O4..O5  level latihan pemula / reguler
-//   C1..C3  camilan ringan / seimbang / padat energi
-//   S1..S3  bisa membeli bahan kelas murah / sedang / mahal
-//   T1..T4  waktu cukup untuk menu ≤15 / ≤30 / ≤45 / ≤60 menit
-//   K1..Kn  bahan bisa didapat (sudah ada atau bisa dibeli)
-//   P1..Pm  menu direkomendasikan
+//   KB1..KB4 karbohidrat ½ / 1 / 1½ / 2 kepalan per makan
+//   PR1, PR2 protein (lauk) 1 telapak / 1½–2 telapak per makan
+//   SY1     sayur 2 telapak terbuka per makan
+//   BH1     buah 1 kepalan per hari
+//   LM1, LM2 minyak maksimal 1 sdt / 2 sdt per makan
+//   O1..O3  program olahraga diet / jaga berat / bulking
+//   O4, O5  level latihan pemula / reguler
+//   P1..Pn  paket porsi akhir (kombinasi KB × PR × LM × M)
 //
-// Rule dibuat otomatis dari data menu dan bahan, sehingga menambah menu lewat
-// halaman admin otomatis menambah rule baru.
+// Rule tidak disimpan di database. Rule P dibuat otomatis dari kombinasi KB × PR × LM × M yang
+// bisa dicapai oleh rule sebelumnya, jadi setiap input menghasilkan tepat satu paket P.
 
-import { atomPremis, type Rule } from "./forward-chaining";
-import { giziMenu } from "./gizi";
+import { cekPremis, type Premis, type Rule } from "./forward-chaining";
+import { KELAS_TARGET } from "./gizi";
 
+// ---------------------------------------------------------------- data pangan (dari database / prisma/data.ts)
+// Data bahan & menu lama tetap dipakai sebagai sumber contoh lauk dan data gizi, tetapi tidak lagi menjadi syarat rule.
 export type KelasHarga = "murah" | "sedang" | "mahal";
-
 export type Gizi = { energi: number; protein: number; lemak: number; karbo: number };
 export type BahanKB = {
   id: number; nama: string; kategori: string; satuan: string; hargaSatuan: number; kelasHarga: KelasHarga; ikon: string;
@@ -37,202 +37,300 @@ export type BahanKB = {
 };
 export type BahanMenu = BahanKB & { bahanId: number; jumlah: number; peran: "utama" | "pelengkap" };
 export type MenuKB = {
-  id: number;
-  nama: string;
-  deskripsi: string | null;
-  waktuMasak: number;
-  minyakGram: number;
-  ikon: string;
-  gambar: string | null;
+  id: number; nama: string; deskripsi: string | null; waktuMasak: number; minyakGram: number; ikon: string; gambar: string | null;
   bahan: BahanMenu[];
 };
 
-export type KodeFakta = { kode: string; label: string; jenis: "G" | "I" | "L" | "A" | "B" | "W" | "Z" | "D" | "H" | "O" | "C" | "S" | "T" | "K" | "P" };
+// ---------------------------------------------------------------- kode fakta
+export type JenisFakta = "G" | "I" | "L" | "E" | "M" | "X" | "Z" | "D" | "KB" | "PR" | "SY" | "BH" | "LM" | "O" | "P";
+export type KodeFakta = { kode: string; label: string; jenis: JenisFakta };
 
-// Tujuan dan kategori IMT (premis dari user / hasil hitung profil)
-export const TUJUAN = [
-  { kode: "G1", nilai: "cutting", label: "Tujuan cutting (menurunkan lemak tubuh)" },
-  { kode: "G2", nilai: "jaga", label: "Tujuan menjaga berat badan" },
-  { kode: "G3", nilai: "bulking", label: "Tujuan bulking (menambah massa otot)" },
-] as const;
-export const AKTIVITAS = [
-  { kode: "L1", nilai: "rendah", label: "Aktivitas rendah (jarang olahraga)" },
-  { kode: "L2", nilai: "sedang", label: "Aktivitas sedang (olahraga 3–5 kali seminggu)" },
-  { kode: "L3", nilai: "tinggi", label: "Aktivitas tinggi (latihan berat hampir tiap hari)" },
-] as const;
-export const PROGRAM_OLAHRAGA = [
-  { kode: "O1", label: "Program olahraga cutting: kardio + latihan otot" },
-  { kode: "O2", label: "Program olahraga jaga berat: pola dasar WHO" },
-  { kode: "O3", label: "Program olahraga bulking: fokus latihan otot" },
-  { kode: "O4", label: "Level latihan pemula" },
-  { kode: "O5", label: "Level latihan reguler" },
+export const PROGRAM = [
+  { kode: "G1", nilai: "diet", label: "Program diet (menurunkan berat badan)" },
+  { kode: "G2", nilai: "jaga", label: "Program menjaga berat badan" },
+  { kode: "G3", nilai: "bulking", label: "Program bulking (menambah massa otot)" },
 ] as const;
 export const KATEGORI_IMT = [
   { kode: "I1", label: "IMT kurus (< 18,5)" },
   { kode: "I2", label: "IMT normal (18,5–25,0)" },
   { kode: "I3", label: "IMT di atas normal (> 25,0)" },
 ] as const;
-
-/**
- * Kelas energi per porsi menu (1 piring lengkap) → subgoal H yang dibutuhkan.
- * Batas mengikuti piring Isi Piringku dengan 1 porsi nasi (100 g = 175 kkal) + lauk + sayur (±300–450 kkal).
- */
-export const KELAS_ENERGI = [
-  { kode: "H1", label: "rendah", maks: 300, ket: "< 300" },
-  { kode: "H2", label: "sedang", maks: 450, ket: "300–450" },
-  { kode: "H3", label: "tinggi", maks: Infinity, ket: "> 450" },
+export const AKTIVITAS = [
+  { kode: "L1", nilai: "rendah", label: "Aktivitas rendah (banyak duduk, jarang olahraga)" },
+  { kode: "L2", nilai: "sedang", label: "Aktivitas sedang (olahraga 3–5 kali seminggu)" },
+  { kode: "L3", nilai: "tinggi", label: "Aktivitas tinggi (latihan berat hampir tiap hari)" },
 ] as const;
-export function kelasEnergi(energi: number) {
-  return KELAS_ENERGI.find((k) => energi < k.maks) ?? KELAS_ENERGI[2];
-}
-export const KELAS_CAMILAN = [
-  { kode: "C1", label: "Camilan ringan sesuai (buah, telur rebus, minuman rendah kalori)" },
-  { kode: "C2", label: "Camilan seimbang sesuai (buah, susu, kacang hijau)" },
-  { kode: "C3", label: "Camilan padat energi sesuai (pisang, susu, ubi, roti + telur)" },
+export const FREKUENSI_MAKAN = [
+  { kode: "M1", kali: 3, label: "Makan 3x sehari" },
+  { kode: "M2", kali: 4, label: "Makan 4x sehari" },
+  { kode: "M3", kali: 5, label: "Makan 5x sehari" },
+] as const;
+export const LATIHAN_BEBAN = [
+  { kode: "X0", rutin: false, label: "Belum rutin latihan beban" },
+  { kode: "X1", rutin: true, label: "Rutin latihan beban" },
 ] as const;
 
-export const BUDGET = [
-  { nilai: 5000, kode: "B2", label: "Hemat", ket: "s.d. Rp5.000", kelas: "murah" as KelasHarga },
-  { nilai: 10000, kode: "B3", label: "Sedang", ket: "s.d. Rp10.000", kelas: "sedang" as KelasHarga },
-  { nilai: 20000, kode: "B4", label: "Longgar", ket: "s.d. Rp20.000", kelas: "mahal" as KelasHarga },
-];
-export const WAKTU = [
-  { menit: 15, kode: "W1", subgoal: "T1" },
-  { menit: 30, kode: "W2", subgoal: "T2" },
-  { menit: 45, kode: "W3", subgoal: "T3" },
-  { menit: 60, kode: "W4", subgoal: "T4" },
-];
-export const KELAS: Record<KelasHarga, { subgoal: string; budgetMin: number; label: string }> = {
-  murah: { subgoal: "S1", budgetMin: 5000, label: "murah" },
-  sedang: { subgoal: "S2", budgetMin: 10000, label: "sedang" },
-  mahal: { subgoal: "S3", budgetMin: 20000, label: "mahal" },
+export const STRATEGI = [
+  { kode: "D1", nilai: "defisit", label: "Strategi defisit kalori" },
+  { kode: "D2", nilai: "pemeliharaan", label: "Strategi pemeliharaan (kalori seimbang)" },
+  { kode: "D3", nilai: "surplus", label: "Strategi surplus kalori" },
+] as const;
+export const PORSI_KARBO = [
+  { kode: "KB1", kepalan: 0.5, label: "Karbohidrat ½ kepalan per makan" },
+  { kode: "KB2", kepalan: 1, label: "Karbohidrat 1 kepalan per makan" },
+  { kode: "KB3", kepalan: 1.5, label: "Karbohidrat 1½ kepalan per makan" },
+  { kode: "KB4", kepalan: 2, label: "Karbohidrat 2 kepalan per makan" },
+] as const;
+export const PORSI_PROTEIN = [
+  { kode: "PR1", telapak: 1, label: "Protein (lauk) 1 telapak tangan per makan" },
+  { kode: "PR2", telapak: 1.5, label: "Protein (lauk) 1½–2 telapak tangan per makan" },
+] as const;
+export const PORSI_MINYAK = [
+  { kode: "LM1", sdt: 1, label: "Minyak maksimal 1 sdt per makan" },
+  { kode: "LM2", sdt: 2, label: "Minyak maksimal 2 sdt per makan" },
+] as const;
+export const PROGRAM_OLAHRAGA = [
+  { kode: "O1", label: "Program olahraga diet: kardio + latihan otot" },
+  { kode: "O2", label: "Program olahraga jaga berat: pola dasar WHO" },
+  { kode: "O3", label: "Program olahraga bulking: fokus latihan otot" },
+  { kode: "O4", label: "Level latihan pemula" },
+  { kode: "O5", label: "Level latihan reguler" },
+] as const;
+
+export type KodeKB = (typeof PORSI_KARBO)[number]["kode"];
+export type KodePR = (typeof PORSI_PROTEIN)[number]["kode"];
+export type KodeLM = (typeof PORSI_MINYAK)[number]["kode"];
+export type KodeM = (typeof FREKUENSI_MAKAN)[number]["kode"];
+export type Paket = { kode: string; kb: KodeKB; pr: KodePR; lm: KodeLM; m: KodeM };
+
+// ---------------------------------------------------------------- rule
+export type Kelompok = "Strategi" | "Karbohidrat" | "Protein" | "Sayur & buah" | "Minyak" | "Olahraga" | "Paket porsi";
+export const KELOMPOK: Kelompok[] = ["Strategi", "Karbohidrat", "Protein", "Sayur & buah", "Minyak", "Olahraga", "Paket porsi"];
+
+export type RuleKB = Rule & {
+  kelompok: Kelompok;
+  keterangan: string; // penjelasan teknis (halaman admin)
+  alasan: string; // penjelasan bahasa sehari-hari (halaman "Kenapa ini?")
+  sumber: string[]; // id di lib/engine/sumber.ts
 };
-export const WAKTU_MAKS_MENU = 60;
-
-/** Subgoal waktu yang dibutuhkan menu: menu 20 menit butuh T2 (≤30 menit). */
-export function subgoalWaktu(menit: number) {
-  return (WAKTU.find((w) => menit <= w.menit) ?? WAKTU[WAKTU.length - 1]).subgoal;
-}
 
 export type BasisPengetahuan = {
   fakta: KodeFakta[];
   label: Map<string, string>;
-  rules: (Rule & { kelompok: string; keterangan: string })[];
-  kodeBahan: Map<number, string>; // bahanId -> "A3"
-  kodeMenu: Map<number, string>; // menuId  -> "P2"
-  bahan: BahanKB[];
-  menus: MenuKB[];
+  rules: RuleKB[];
+  paket: Map<string, Paket>; // "P1" -> kombinasi
+  bahan: BahanKB[]; // data gizi untuk konversi porsi (bukan bagian rule)
+  menus: MenuKB[]; // ide masakan (bukan bagian rule)
 };
 
-export function bangunBasisPengetahuan(bahanList: BahanKB[], menuList: MenuKB[]): BasisPengetahuan {
-  const bahan = [...bahanList].sort((a, b) => a.id - b.id);
-  const menus = [...menuList].sort((a, b) => a.id - b.id);
+const pecahan = (n: number) => (n === 0.5 ? "½" : n % 1 ? `${Math.floor(n)}½` : String(n));
+
+export function bangunBasisPengetahuan(bahanList: BahanKB[] = [], menuList: MenuKB[] = []): BasisPengetahuan {
   const fakta: KodeFakta[] = [];
-  const kodeBahan = new Map<number, string>();
-  const kodeMenu = new Map<number, string>();
+  const f = (jenis: JenisFakta, daftar: readonly { kode: string; label: string }[]) => daftar.forEach((x) => fakta.push({ kode: x.kode, label: x.label, jenis }));
+  f("G", PROGRAM);
+  f("I", KATEGORI_IMT);
+  f("L", AKTIVITAS);
+  f("E", KELAS_TARGET);
+  f("M", FREKUENSI_MAKAN);
+  f("X", LATIHAN_BEBAN);
+  f("Z", [
+    { kode: "Z1", label: "Pengaman: diet tidak disarankan karena IMT kurus" },
+    { kode: "Z2", label: "Pengaman: bulking tidak disarankan karena IMT di atas normal" },
+  ]);
+  f("D", STRATEGI);
+  f("KB", PORSI_KARBO);
+  f("PR", PORSI_PROTEIN);
+  f("SY", [{ kode: "SY1", label: "Sayur minimal 2 telapak tangan terbuka per makan" }]);
+  f("BH", [{ kode: "BH1", label: "Buah minimal 1 kepalan per hari" }]);
+  f("LM", PORSI_MINYAK);
+  f("O", PROGRAM_OLAHRAGA);
 
-  TUJUAN.forEach((t) => fakta.push({ kode: t.kode, label: t.label, jenis: "G" }));
-  KATEGORI_IMT.forEach((k) => fakta.push({ kode: k.kode, label: k.label, jenis: "I" }));
-  AKTIVITAS.forEach((a) => fakta.push({ kode: a.kode, label: a.label, jenis: "L" }));
-  bahan.forEach((b, i) => {
-    kodeBahan.set(b.id, `A${i + 1}`);
-    fakta.push({ kode: `A${i + 1}`, label: `${b.nama} tersedia`, jenis: "A" });
-  });
-  fakta.push({ kode: "B1", label: "Boleh belanja bahan tambahan", jenis: "B" });
-  BUDGET.forEach((b) => fakta.push({ kode: b.kode, label: `Budget belanja ${b.ket}`, jenis: "B" }));
-  WAKTU.forEach((w) => fakta.push({ kode: w.kode, label: `Waktu masak maksimal ${w.menit} menit`, jenis: "W" }));
-  fakta.push({ kode: "Z1", label: "Peringatan: cutting tidak disarankan karena IMT kurus", jenis: "Z" });
-  fakta.push({ kode: "Z2", label: "Peringatan: bulking tidak disarankan karena IMT di atas normal", jenis: "Z" });
-  fakta.push({ kode: "D1", label: "Strategi defisit kalori (cutting)", jenis: "D" });
-  fakta.push({ kode: "D2", label: "Strategi pemeliharaan (kalori seimbang)", jenis: "D" });
-  fakta.push({ kode: "D3", label: "Strategi surplus kalori (bulking)", jenis: "D" });
-  KELAS_ENERGI.forEach((k) =>
-    fakta.push({ kode: k.kode, label: `Menu energi ${k.label} (${k.ket} kkal/porsi) sesuai strategi`, jenis: "H" }),
-  );
-  PROGRAM_OLAHRAGA.forEach((o) => fakta.push({ kode: o.kode, label: o.label, jenis: "O" }));
-  KELAS_CAMILAN.forEach((c) => fakta.push({ kode: c.kode, label: c.label, jenis: "C" }));
-  (Object.keys(KELAS) as KelasHarga[]).forEach((k) => fakta.push({ kode: KELAS[k].subgoal, label: `Bisa membeli bahan kelas ${k}`, jenis: "S" }));
-  WAKTU.forEach((w) => fakta.push({ kode: w.subgoal, label: `Waktu cukup untuk menu ≤ ${w.menit} menit`, jenis: "T" }));
-  bahan.forEach((b, i) => fakta.push({ kode: `K${i + 1}`, label: `${b.nama} bisa didapat`, jenis: "K" }));
-  menus.forEach((m, j) => {
-    kodeMenu.set(m.id, `P${j + 1}`);
-    fakta.push({ kode: `P${j + 1}`, label: m.nama, jenis: "P" });
-  });
+  const rules: RuleKB[] = [];
+  const tambah = (premis: Premis, konklusi: string, kelompok: Kelompok, keterangan: string, alasan: string, sumber: string[]) =>
+    rules.push({ kode: `R${rules.length + 1}`, premis, konklusi, kelompok, keterangan, alasan, sumber });
 
-  const rules: BasisPengetahuan["rules"] = [];
-  const tambah = (premis: Rule["premis"], konklusi: string, kelompok: string, keterangan: string) =>
-    rules.push({ kode: `R${rules.length + 1}`, premis, konklusi, kelompok, keterangan });
+  // ---------- Strategi: program + kategori IMT → strategi, termasuk rule pengaman ----------
+  tambah({ dan: ["G1", { atau: ["I2", "I3"] }] }, "D1", "Strategi",
+    "Diet dengan IMT normal atau di atas normal → strategi defisit kalori",
+    "Kamu memilih diet dan berat badanmu normal atau di atas normal, jadi aman makan sedikit di bawah kebutuhan harian (±500 kkal) supaya berat turun pelan-pelan, sekitar 0,5–1% berat badan per minggu.",
+    ["helms2014", "aha2013"]);
+  tambah({ dan: ["G1", "I1"] }, "Z1", "Strategi",
+    "Diet saat IMT kurus tidak disarankan (rule pengaman)",
+    "Berat badanmu sudah termasuk kurus untuk tinggimu, jadi menurunkan berat lagi tidak disarankan.",
+    ["kemenkes-imt"]);
+  tambah("Z1", "D2", "Strategi",
+    "Rule pengaman Z1 → strategi pemeliharaan",
+    "Karena itu porsimu disusun untuk menjaga berat badan, bukan menurunkannya.",
+    ["kemenkes-imt"]);
+  tambah("G2", "D2", "Strategi",
+    "Jaga berat → strategi pemeliharaan",
+    "Kamu ingin menjaga berat badan, jadi porsimu disusun supaya kalori yang masuk kira-kira sama dengan yang dipakai tubuh.",
+    ["fiastuti"]);
+  tambah({ dan: ["G3", { atau: ["I1", "I2"] }] }, "D3", "Strategi",
+    "Bulking dengan IMT kurus atau normal → strategi surplus kalori",
+    "Kamu ingin menambah otot dan berat badanmu kurus atau normal, jadi kamu perlu makan sedikit di atas kebutuhan harian (±10%) supaya ada bahan untuk membentuk otot.",
+    ["iraki2019"]);
+  tambah({ dan: ["G3", "I3"] }, "Z2", "Strategi",
+    "Bulking saat IMT di atas normal tidak disarankan (rule pengaman)",
+    "Berat badanmu sudah di atas normal, jadi menambah berat lagi tidak disarankan.",
+    ["kemenkes-imt"]);
+  tambah("Z2", "D2", "Strategi",
+    "Rule pengaman Z2 → strategi pemeliharaan",
+    "Karena itu porsimu disusun untuk menjaga berat badan. Latihan beban tetap bisa membentuk otot.",
+    ["kemenkes-imt"]);
 
-  // Rule strategi gizi: tujuan + kategori IMT → strategi, termasuk rule pengaman
-  tambah({ dan: ["G1", { atau: ["I2", "I3"] }] }, "D1", "Strategi", "Cutting dengan IMT normal atau di atas normal → strategi defisit kalori");
-  tambah({ dan: ["G1", "I1"] }, "Z1", "Strategi", "Cutting saat IMT kurus tidak disarankan (rule pengaman)");
-  tambah({ dan: ["G3", { atau: ["I1", "I2"] }] }, "D3", "Strategi", "Bulking dengan IMT kurus atau normal → strategi surplus kalori");
-  tambah({ dan: ["G3", "I3"] }, "Z2", "Strategi", "Bulking saat IMT di atas normal tidak disarankan (rule pengaman)");
-  tambah({ atau: ["G2", "Z1", "Z2"] }, "D2", "Strategi", "Menjaga berat, atau tujuan dialihkan oleh rule pengaman → strategi pemeliharaan");
-  tambah({ atau: ["D1", "D2"] }, "H1", "Strategi", "Defisit atau pemeliharaan → menu energi rendah sesuai");
-  tambah({ atau: ["D1", "D2", "D3"] }, "H2", "Strategi", "Semua strategi → menu energi sedang sesuai");
-  tambah({ atau: ["D2", "D3"] }, "H3", "Strategi", "Pemeliharaan atau surplus → menu energi tinggi sesuai");
+  // ---------- Karbohidrat ----------
+  tambah({ dan: ["D1", "E1"] }, "KB1", "Karbohidrat",
+    "Defisit dengan target < 1.800 kkal → karbohidrat ½ kepalan",
+    "Kamu sedang diet dan kebutuhan energimu kecil (di bawah 1.800 kkal), jadi nasi cukup setengah kepalan tangan tiap makan.",
+    ["aderai"]);
+  tambah({ dan: ["D1", { atau: ["E2", "E3"] }] }, "KB2", "Karbohidrat",
+    "Defisit dengan target ≥ 1.800 kkal → karbohidrat 1 kepalan",
+    "Kamu sedang diet, tapi kebutuhan energimu cukup besar, jadi nasi boleh sampai 1 kepalan tangan tiap makan, tidak lebih.",
+    ["fiastuti"]);
+  tambah("D2", "KB2", "Karbohidrat",
+    "Pemeliharaan → karbohidrat 1 kepalan",
+    "Untuk menjaga berat, nasi cukup 1 kepalan tangan tiap makan, sesuai batas saran dokter gizi.",
+    ["fiastuti"]);
+  tambah({ dan: ["D3", { atau: ["E1", "E2"] }] }, "KB3", "Karbohidrat",
+    "Surplus dengan target ≤ 2.500 kkal → karbohidrat 1½ kepalan",
+    "Kamu sedang bulking, jadi nasi ditambah jadi 1½ kepalan tiap makan supaya ada tenaga untuk latihan dan menambah otot.",
+    ["aderai"]);
+  tambah({ dan: ["D3", "E3"] }, "KB4", "Karbohidrat",
+    "Surplus dengan target > 2.500 kkal → karbohidrat 2 kepalan",
+    "Kamu sedang bulking dan kebutuhan energimu besar (di atas 2.500 kkal), jadi nasi 2 kepalan tiap makan.",
+    ["aderai"]);
 
-  // Rule olahraga: strategi → program, tingkat aktivitas → level latihan
-  tambah("D1", "O1", "Olahraga", "Strategi defisit → program kardio + latihan otot");
-  tambah("D2", "O2", "Olahraga", "Strategi pemeliharaan → program pola dasar WHO");
-  tambah("D3", "O3", "Olahraga", "Strategi surplus → program fokus latihan otot");
-  tambah("L1", "O4", "Olahraga", "Aktivitas rendah → mulai dari level pemula");
-  tambah({ atau: ["L2", "L3"] }, "O5", "Olahraga", "Aktivitas sedang atau tinggi → level reguler");
+  // ---------- Protein (PR1 dan PR2 tidak pernah muncul bersamaan) ----------
+  tambah({ dan: [{ atau: ["D1", "D2", "D3"] }, { atau: ["E1", "E2"] }, "X0"] }, "PR1", "Protein",
+    "Target ≤ 2.500 kkal dan belum rutin latihan beban → lauk 1 telapak",
+    "Lauk seukuran 1 telapak tangan (tanpa jari) tiap makan sudah cukup untuk kebutuhan proteinmu.",
+    ["fiastuti", "aderai"]);
+  tambah({ dan: [{ atau: ["D1", "D2"] }, { atau: ["E1", "E2"] }, "X1"] }, "PR1", "Protein",
+    "Bukan surplus, target ≤ 2.500 kkal, rutin latihan beban → lauk 1 telapak",
+    "Kamu rutin latihan beban, tapi tidak sedang bulking. Lauk 1 telapak tangan di setiap makan sudah cukup, asal makannya teratur.",
+    ["aderai", "helms2014"]);
+  tambah("E3", "PR2", "Protein",
+    "Target > 2.500 kkal → lauk 1½–2 telapak",
+    "Kebutuhan energimu besar (di atas 2.500 kkal), jadi lauk ditambah jadi 1½–2 telapak tangan supaya protein harian tercapai.",
+    ["morton2018", "aderai"]);
+  tambah({ dan: ["D3", "X1"] }, "PR2", "Protein",
+    "Surplus dan rutin latihan beban → lauk 1½–2 telapak",
+    "Kamu bulking dan rutin latihan beban, jadi lauk 1½–2 telapak tangan untuk membangun otot (protein sekitar 1,6–2,2 g per kg berat badan sehari).",
+    ["morton2018", "jager2017"]);
 
-  // Rule camilan: strategi → jenis camilan pelengkap rencana harian
-  tambah("D1", "C1", "Camilan", "Strategi defisit → camilan ringan (buah, telur rebus)");
-  tambah("D2", "C2", "Camilan", "Strategi pemeliharaan → camilan seimbang");
-  tambah("D3", "C3", "Camilan", "Strategi surplus → camilan padat energi untuk menutup target kalori");
+  // ---------- Sayur & buah ----------
+  tambah({ atau: ["D1", "D2", "D3"] }, "SY1", "Sayur & buah",
+    "Semua strategi → sayur 2 telapak terbuka",
+    "Apa pun programmu, isi piring dengan sayur minimal 2 telapak tangan terbuka. Boleh lebih, sayur bikin kenyang tapi rendah kalori.",
+    ["fiastuti", "aderai"]);
+  tambah({ atau: ["D1", "D2", "D3"] }, "BH1", "Sayur & buah",
+    "Semua strategi → buah 1 kepalan per hari",
+    "Makan buah minimal 1 kepalan tangan sehari.",
+    ["fiastuti"]);
 
-  // Rule waktu: waktu yang lebih longgar juga cukup untuk menu yang lebih cepat
-  tambah("W4", "T4", "Waktu", "Waktu 60 menit cukup untuk menu ≤ 60 menit");
-  tambah({ atau: ["W3", "T4"] }, "T3", "Waktu", "Waktu 45 menit (atau lebih) cukup untuk menu ≤ 45 menit");
-  tambah({ atau: ["W2", "T3"] }, "T2", "Waktu", "Waktu 30 menit (atau lebih) cukup untuk menu ≤ 30 menit");
-  tambah({ atau: ["W1", "T2"] }, "T1", "Waktu", "Waktu 15 menit (atau lebih) cukup untuk menu ≤ 15 menit");
+  // ---------- Minyak ----------
+  tambah("D1", "LM1", "Minyak",
+    "Defisit → minyak maksimal 1 sdt per makan",
+    "Saat diet, minyak paling banyak 1 sendok teh tiap makan. Minyak goreng dan gula pasir adalah musuh utama diet, jadi pilih rebus, kukus, atau tumis sedikit minyak.",
+    ["aderai-detik", "fiastuti"]);
+  tambah({ atau: ["D2", "D3"] }, "LM2", "Minyak",
+    "Pemeliharaan atau surplus → minyak maksimal 2 sdt per makan",
+    "Minyak paling banyak 2 sendok teh tiap makan supaya lemak harian tetap dalam batas pedoman gizi seimbang.",
+    ["permenkes41"]);
 
-  // Rule belanja: budget yang lebih besar juga bisa membeli bahan yang lebih murah
-  tambah({ dan: ["B1", "B4"] }, "S3", "Belanja", "Boleh belanja dengan budget s.d. Rp20.000 → bisa beli bahan mahal");
-  tambah({ atau: [{ dan: ["B1", "B3"] }, "S3"] }, "S2", "Belanja", "Boleh belanja dengan budget s.d. Rp10.000 (atau lebih) → bisa beli bahan sedang");
-  tambah({ atau: [{ dan: ["B1", "B2"] }, "S2"] }, "S1", "Belanja", "Boleh belanja dengan budget s.d. Rp5.000 (atau lebih) → bisa beli bahan murah");
+  // ---------- Olahraga ----------
+  tambah("D1", "O1", "Olahraga", "Defisit → program kardio + latihan otot",
+    "Karena kamu diet, olahraganya kardio untuk membakar kalori ditambah latihan otot supaya yang turun lemak, bukan otot.", ["who2020"]);
+  tambah("D2", "O2", "Olahraga", "Pemeliharaan → program pola dasar WHO",
+    "Untuk menjaga berat, cukup ikuti pola dasar WHO: 150 menit kardio seminggu dan latihan otot 2 hari.", ["who2020"]);
+  tambah("D3", "O3", "Olahraga", "Surplus → program fokus latihan otot",
+    "Karena kamu bulking, latihan otot 4 hari seminggu supaya kalori tambahan dipakai membentuk otot. Kardio cukup jalan kaki.", ["who2020"]);
+  tambah("X0", "O4", "Olahraga", "Belum rutin latihan beban → level pemula",
+    "Kamu belum rutin latihan beban, jadi mulai dari gerakan versi mudah dan durasi lebih pendek.", ["who2020"]);
+  tambah("X1", "O5", "Olahraga", "Rutin latihan beban → level reguler",
+    "Kamu sudah rutin latihan beban, jadi langsung pakai gerakan dan jumlah set versi reguler.", ["who2020"]);
 
-  // Rule bahan: bahan bisa didapat jika sudah ada, atau bisa dibeli sesuai kelas harganya
-  bahan.forEach((b, i) =>
-    tambah({ atau: [`A${i + 1}`, KELAS[b.kelasHarga].subgoal] }, `K${i + 1}`, "Bahan", `${b.nama} sudah ada atau bisa dibeli (bahan ${b.kelasHarga})`),
-  );
+  // ---------- Paket porsi akhir P = KB × PR × LM × M ----------
+  // Hanya kombinasi yang bisa dicapai rule di atas yang dibuat rule-nya (dicek dengan menelusuri semua kombinasi premis).
+  const tercapai = kombinasiTercapai(rules);
+  const paket = new Map<string, Paket>();
+  for (const kb of PORSI_KARBO)
+    for (const pr of PORSI_PROTEIN)
+      for (const lm of PORSI_MINYAK)
+        for (const m of FREKUENSI_MAKAN) {
+          if (!tercapai.has(`${kb.kode}|${pr.kode}|${lm.kode}|${m.kode}`)) continue;
+          const kode = `P${paket.size + 1}`;
+          paket.set(kode, { kode, kb: kb.kode, pr: pr.kode, lm: lm.kode, m: m.kode });
+          const label = `Paket porsi: nasi ${pecahan(kb.kepalan)} kepalan, lauk ${pr.kode === "PR1" ? "1" : "1½–2"} telapak, minyak maks. ${lm.sdt} sdt, makan ${m.kali}x`;
+          fakta.push({ kode, label, jenis: "P" });
+          tambah({ dan: [kb.kode, pr.kode, lm.kode, m.kode] }, kode, "Paket porsi",
+            `${kb.label}, ${pr.label.toLowerCase()}, ${lm.label.toLowerCase()}, ${m.label.toLowerCase()} → ${kode}`,
+            `Semua takaran di atas digabung menjadi satu isi piring untuk ${m.kali} kali makan sehari. Cukup pakai tangan atau alat makan di rumah, tidak perlu menimbang terus.`,
+            ["fiastuti", "aderai", "igus"]);
+        }
 
-  // Rule menu: minimal satu bahan inti sudah ada, semua bahan utama bisa didapat, waktunya cukup,
-  // dan kelas energi menu sesuai strategi gizi
-  menus.forEach((m, j) => {
-    const utama = m.bahan.filter((x) => x.peran === "utama" && kodeBahan.has(x.bahanId));
-    if (utama.length === 0) return;
-    const a = utama.map((x) => kodeBahan.get(x.bahanId)!);
-    const k = a.map((x) => x.replace("A", "K"));
-    // Relevansi: minimal satu bahan INTI (bukan bumbu) milik user dipakai menu ini.
-    // Tanpa syarat ini, user yang hanya punya kecap/bawang akan disarankan membeli lauk utamanya.
-    const inti = utama.filter((x) => x.kategori !== "Bumbu").map((x) => kodeBahan.get(x.bahanId)!);
-    const syaratRelevan = inti.length > 0 ? inti : a;
-    const relevan = syaratRelevan.length === 1 ? syaratRelevan[0] : { atau: syaratRelevan };
-    const energi = kelasEnergi(giziMenu(m).energi);
-    tambah({ dan: [relevan, ...k, subgoalWaktu(m.waktuMasak), energi.kode] }, `P${j + 1}`, "Menu", `Rekomendasikan ${m.nama} (energi ${energi.label})`);
-  });
-
-  return { fakta, label: new Map(fakta.map((f) => [f.kode, f.label])), rules, kodeBahan, kodeMenu, bahan, menus };
+  return { fakta, label: new Map(fakta.map((x) => [x.kode, x.label])), rules, paket, bahan: bahanList, menus: menuList };
 }
 
-export type SimpulRule = { kode: string; label: string; rule?: string; ulang?: boolean; anak: SimpulRule[] };
+/** Semua kombinasi premis user yang mungkin (G × I × E × M × X). L tidak dipakai rule sehingga tidak ikut. */
+export function semuaKombinasiPremis(): string[][] {
+  const hasil: string[][] = [];
+  for (const g of PROGRAM) for (const i of KATEGORI_IMT) for (const e of KELAS_TARGET) for (const m of FREKUENSI_MAKAN) for (const x of LATIHAN_BEBAN)
+    hasil.push([g.kode, i.kode, e.kode, m.kode, x.kode]);
+  return hasil;
+}
 
-/** Tree rule base untuk satu konklusi (mis. P1), seperti tahap "Membuat Tree Berdasarkan Rule Base". */
+/** Penutupan (closure) rule dengan cara biasa: ulangi semua rule sampai tidak ada fakta baru. */
+export function closure(rules: Rule[], faktaAwal: string[]) {
+  const fakta = new Set(faktaAwal);
+  for (let ubah = true; ubah; ) {
+    ubah = false;
+    for (const r of rules) if (!fakta.has(r.konklusi) && cekPremis(r.premis, fakta)) { fakta.add(r.konklusi); ubah = true; }
+  }
+  return fakta;
+}
+
+function kombinasiTercapai(rules: Rule[]) {
+  const hasil = new Set<string>();
+  for (const premis of semuaKombinasiPremis()) {
+    const fk = closure(rules, premis);
+    const ambil = (daftar: readonly { kode: string }[]) => daftar.filter((x) => fk.has(x.kode)).map((x) => x.kode);
+    for (const kb of ambil(PORSI_KARBO)) for (const pr of ambil(PORSI_PROTEIN)) for (const lm of ambil(PORSI_MINYAK)) for (const m of ambil(FREKUENSI_MAKAN))
+      hasil.add(`${kb}|${pr}|${lm}|${m}`);
+  }
+  return hasil;
+}
+
+// ---------------------------------------------------------------- tree rule base
+export type SimpulRule = {
+  kode: string; // kode fakta, atau kode rule jika jenis "rule"
+  label: string;
+  jenis: "fakta" | "rule";
+  rule?: string; // rule yang menghasilkan fakta ini (jika hanya satu)
+  ulang?: boolean;
+  anak: SimpulRule[];
+};
+
+/**
+ * Tree rule base untuk satu konklusi (mis. P1), seperti tahap "Membuat Tree Berdasarkan Rule Base".
+ * Jika satu fakta bisa dihasilkan beberapa rule (mis. D2 dari R3 atau R4), setiap rule menjadi cabang "atau".
+ */
 export function pohonRule(bp: BasisPengetahuan, kode: string): SimpulRule {
   const sudah = new Set<string>();
+  const premisAtom = (p: Premis): string[] => (typeof p === "string" ? [p] : [...new Set(("dan" in p ? p.dan : p.atau).flatMap(premisAtom))]);
   function bangun(k: string): SimpulRule {
-    const rule = bp.rules.find((r) => r.konklusi === k);
+    const daftar = bp.rules.filter((r) => r.konklusi === k);
     const label = bp.label.get(k) ?? k;
-    if (!rule) return { kode: k, label, anak: [] };
-    if (sudah.has(k)) return { kode: k, label, rule: rule.kode, ulang: true, anak: [] };
+    if (daftar.length === 0) return { kode: k, label, jenis: "fakta", anak: [] };
+    if (sudah.has(k)) return { kode: k, label, jenis: "fakta", rule: daftar.map((r) => r.kode).join("/"), ulang: true, anak: [] };
     sudah.add(k);
-    const atom = atomPremis(rule.premis);
-    return { kode: k, label, rule: rule.kode, anak: atom.map(bangun) };
+    if (daftar.length === 1) return { kode: k, label, jenis: "fakta", rule: daftar[0].kode, anak: premisAtom(daftar[0].premis).map(bangun) };
+    return {
+      kode: k, label, jenis: "fakta",
+      anak: daftar.map((r) => ({ kode: r.kode, label: r.keterangan, jenis: "rule" as const, anak: premisAtom(r.premis).map(bangun) })),
+    };
   }
   return bangun(kode);
 }

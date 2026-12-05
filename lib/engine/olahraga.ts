@@ -1,7 +1,7 @@
 // Data latihan dan penyusunan program olahraga mingguan (tahap setelah inferensi, bukan rule).
 // Program dipilih dari konklusi forward chaining:
-//   O1 program cutting, O2 program jaga berat, O3 program bulking (dari strategi D1–D3)
-//   O4 level pemula, O5 level reguler (dari tingkat aktivitas L1–L3)
+//   O1 program diet, O2 program jaga berat, O3 program bulking (dari strategi D1–D3)
+//   O4 level pemula, O5 level reguler (dari kebiasaan latihan beban X0–X1)
 // Semua latihan bisa dilakukan di rumah tanpa alat atau dengan barang sehari-hari.
 //
 // Sumber:
@@ -97,7 +97,7 @@ const HARI = [
 
 /** Jadwal mingguan versi reguler. Semua memenuhi WHO: kardio 150 menit + latihan otot ≥ 2 hari. */
 const JADWAL: Record<"O1" | "O2" | "O3", Rencana[]> = {
-  // cutting: kardio tersebar 4 hari + otot 2 hari supaya otot tidak ikut turun
+  // diet: kardio tersebar 4 hari + otot 2 hari supaya otot tidak ikut turun
   O1: [[{ k: "jalan", m: 35 }], [{ o: "A" }], [{ k: "tangga", m: 35 }], [{ k: "jalan", m: 35 }], [{ o: "B" }], [{ k: "jogging", m: 45 }], []],
   // jaga berat: pola dasar WHO
   O2: [[{ k: "jalan", m: 30 }], [{ o: "A" }], [{ k: "jalan", m: 40 }], [{ o: "B" }], [{ k: "tangga", m: 40 }], [{ k: "jogging", m: 40 }], []],
@@ -106,7 +106,7 @@ const JADWAL: Record<"O1" | "O2" | "O3", Rencana[]> = {
 };
 
 const INFO_PROGRAM = {
-  O1: { judul: "Kardio + latihan otot", tujuan: "Cutting", deskripsi: "Kardio membantu membakar kalori, latihan otot menjaga supaya yang turun lemak, bukan otot." },
+  O1: { judul: "Kardio + latihan otot", tujuan: "Diet", deskripsi: "Kardio membantu membakar kalori, latihan otot menjaga supaya yang turun lemak, bukan otot." },
   O2: { judul: "Pola dasar WHO", tujuan: "Jaga berat", deskripsi: "Kombinasi kardio dan latihan otot untuk menjaga kebugaran dan berat badan." },
   O3: { judul: "Fokus latihan otot", tujuan: "Bulking", deskripsi: "Latihan otot 4 hari supaya surplus kalori dipakai membentuk otot. Kardio cukup jalan kaki." },
 } as const;
