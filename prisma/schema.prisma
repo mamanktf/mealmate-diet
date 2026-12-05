@@ -1,6 +1,5 @@
 // Skema database Kepalin (MySQL / MariaDB, nama database tetap `mealmate`)
-// - menu, bahan, menu_bahan: data gizi bahan (TKPI) dan ide masakan per lauk.
-// - user, konsultasi, catatan_bb: fitur akun opsional (profil tersimpan, riwayat, catatan berat badan).
+// Tiga tabel: menu, bahan, menu_bahan (data gizi bahan dari TKPI dan ide masakan per lauk).
 // Rule IF–THEN tidak disimpan di database (lihat lib/engine/basis-pengetahuan.ts).
 
 generator client {
@@ -59,41 +58,4 @@ model MenuBahan {
 
   @@unique([menuId, bahanId])
   @@map("menu_bahan")
-}
-
-// ---------- Fitur akun (opsional) ----------
-
-model User {
-  id           Int          @id @default(autoincrement())
-  nama         String       @db.VarChar(60)
-  email        String       @unique @db.VarChar(120) // disimpan huruf kecil
-  passwordHash String       @map("password_hash") @db.VarChar(100) // bcrypt
-  dibuat       DateTime     @default(now())
-  konsultasi   Konsultasi[]
-  catatanBb    CatatanBb[]
-
-  @@map("user")
-}
-
-model Konsultasi {
-  id      Int      @id @default(autoincrement())
-  userId  Int      @map("user_id")
-  input   String   @db.Text // JSON: { profil, makan, beban }
-  hasil   String   @db.Text // JSON ringkas: strategi, target, paket
-  tanggal DateTime @default(now())
-  user    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  @@index([userId, tanggal])
-  @@map("konsultasi")
-}
-
-model CatatanBb {
-  id      Int      @id @default(autoincrement())
-  userId  Int      @map("user_id")
-  tanggal DateTime @db.Date
-  berat   Float // kg
-  user    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  @@unique([userId, tanggal])
-  @@map("catatan_bb")
 }

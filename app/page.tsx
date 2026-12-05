@@ -2,7 +2,6 @@ import Link from "next/link";
 import { ArrowDown, ArrowRight, ArrowUp, Equal, Quote, Stethoscope } from "lucide-react";
 import { Footer } from "@/components/Navbar";
 import { Logo } from "@/components/Logo";
-import { TombolAkun } from "@/components/TombolAkun";
 import { PiringAnimasi } from "@/components/PiringAnimasi";
 import { IkonMakanan } from "@/components/IkonMakanan";
 import { IkonTangan, type JenisTangan } from "@/components/IkonTangan";
@@ -32,8 +31,7 @@ export default function Beranda() {
         <header className="relative mx-auto flex h-16 max-w-6xl items-center justify-between gap-2 px-4 sm:px-6">
           <Logo kecil terang />
           <nav className="flex items-center gap-1 text-sm font-semibold text-brand-100">
-            <Link href="/sumber" className="hidden rounded-lg px-3 py-2 hover:bg-white/10 sm:block">Sumber</Link>
-            <TombolAkun terang />
+            <Link href="/sumber" className="rounded-lg px-3 py-2 hover:bg-white/10">Sumber</Link>
           </nav>
         </header>
 
@@ -158,7 +156,7 @@ export default function Beranda() {
         {/* ---------- CTA ---------- */}
         <section className="mt-10 rounded-3xl bg-ink px-5 py-7 text-center text-white sm:py-10">
           <p className="text-xl font-extrabold sm:text-2xl">Siap tahu porsi pasmu?</p>
-          <p className="mt-1.5 text-sm text-white/65">Gratis, tanpa daftar. Simpan rencana kalau mau pakai akun.</p>
+          <p className="mt-1.5 text-sm text-white/65">Gratis, tanpa daftar, langsung jadi.</p>
           <Link href="/cari" className="btn-lime btn-lg mt-5 w-full sm:w-auto">Hitung porsiku</Link>
         </section>
       </main>

@@ -1,7 +1,7 @@
 # Kepalin – konteks project untuk Claude
 
 Sistem pakar besar porsi tiap kali makan (ukuran tangan / takaran rumahan / gram) untuk diet / jaga berat / bulking,
-plus rekomendasi olahraga dan login opsional. Tugas kelompok mata kuliah Sistem Berbasis Pengetahuan (kelas S7G).
+plus rekomendasi olahraga (tanpa akun pengguna). Tugas kelompok mata kuliah Sistem Berbasis Pengetahuan (kelas S7G).
 Anggota: Fami (programmer/integrasi), Feby (UI/UX), Bagas (database).
 Bahasa UI, komentar kode, dan nama variabel: Bahasa Indonesia.
 Nama di tampilan "Kepalin". Folder, nama package, dan database TETAP `mealmate` (jangan di-rename).
@@ -9,17 +9,17 @@ Nama di tampilan "Kepalin". Folder, nama package, dan database TETAP `mealmate` 
 ## Stack
 - Next.js 15 (App Router) + TypeScript, Tailwind CSS 4 (token warna di `app/globals.css`: hutan #0f3d2a, lime #c8f169, cream #f7f5ee;
   `@utility` untuk btn/card/field/tag), font Plus Jakarta Sans
-- Prisma 6 + MySQL (XAMPP, database `mealmate`), bcryptjs untuk password pengguna
-- Tanpa `DATABASE_URL` → mode demo (data dari `prisma/data.ts`, hanya baca, fitur akun nonaktif). Versi Vercel memakai mode ini.
+- Prisma 6 + MySQL (XAMPP, database `mealmate`)
+- Tanpa `DATABASE_URL` → mode demo (data dari `prisma/data.ts`, hanya baca). Versi Vercel memakai mode ini.
 
 ## Perintah
 - `npm run dev` – jalankan aplikasi (http://localhost:3000, admin di /admin, password `ADMIN_PASSWORD` di .env)
 - `npm run test:engine` – 33 pengujian (contoh slide, contoh penelusuran P/20/58/158/rendah/diet/4x/X0 → P2, skenario), wajib lulus setelah mengubah `lib/engine`
 - `npm run audit:engine` – 162 kombinasi premis + 25.920 kombinasi input (Queue Q vs closure, tepat satu P, konsistensi strategi)
 - `npm run build` – cek type & build
-- `npm run setup` (= db:push + db:seed) – setelah mengubah `prisma/schema.prisma` atau `prisma/data.ts` (seed tidak menyentuh akun)
+- `npm run setup` (= db:push + db:seed) – setelah mengubah `prisma/schema.prisma` atau `prisma/data.ts`
 - `npm run sql` – buat ulang `database/mealmate.sql` (struktur + data contoh, untuk impor phpMyAdmin)
-- `npm run cek` – periksa .env, koneksi database, isi tabel, data gizi, tabel akun, SESSION_SECRET
+- `npm run cek` – periksa .env, koneksi database, isi tabel, data gizi
 
 ## Metode: forward chaining versi materi dosen (SBP Pertemuan 9)
 Harus tetap mengikuti format slide dosen, karena yang dinilai "ketepatan proses algoritma":
@@ -47,11 +47,10 @@ Jangan ganti engine ke pendekatan lain (filter biasa, skor, dsb.) tanpa diminta.
 - `lib/data.ts` – akses data; `lib/query.ts` – input di URL (?jk=&umur=&bb=&tb=&akt=&program=&makan=&beban=) + validasi
 - Publik: `app/page.tsx` (beranda, piring animasi), `app/cari` (wizard Profil → Kebiasaan), `app/hasil` (tab Porsi / Prinsip / Olahraga,
   toggle Tangan/Rumahan/Gram), `app/alasan` (pilihan lauk & Kenapa ini?), `app/latihan`, `app/sumber`
-- Akun (opsional): `app/masuk`, `app/akun` (grafik berat, riwayat, profil tersimpan), `lib/sesi.ts` (cookie HMAC `kepalin_sesi`,
-  butuh `SESSION_SECRET` ≥ 32 karakter), `lib/batas-percobaan.ts` (5x gagal → 5 menit, di memori), `lib/akun.ts`
+- Tidak ada akun pengguna (sudah dihapus atas keputusan kelompok; kodenya ada di commit `1b9a236` jika perlu dikembalikan).
 - Admin (login terpisah, cookie `mm_admin`): dashboard, menu, bahan (gizi per 100 g), aturan (kode, rule, sumber, tree), simulasi inferensi (tabel No|Q|R|K)
 - Detail teknis inferensi hanya di admin; halaman publik memakai bahasa sehari-hari.
-- Schema: `bahan`, `menu`, `menu_bahan` (data gizi & ide masakan), `user`, `konsultasi` (input/hasil teks JSON), `catatan_bb`. Rule tidak disimpan di DB.
+- Schema: `bahan`, `menu`, `menu_bahan` (data gizi & ide masakan). Rule tidak disimpan di DB.
 - Komponen: `Logo.tsx` (kepalan beranimasi), `IkonMakanan.tsx`, `IkonTangan.tsx`, `PiringAnimasi.tsx`, `Ilustrasi.tsx` (gerakan olahraga).
   Semua animasi mati saat `prefers-reduced-motion`.
 
@@ -59,6 +58,6 @@ Jangan ganti engine ke pendekatan lain (filter biasa, skor, dsb.) tanpa diminta.
 - Gizi bahan dari TKPI 2017; dada ayam dari USDA, mi instan dari label. 1 kepalan nasi = 100 g = 175 kkal (Permenkes 41/2014).
 - Sumber pakar: dr. Fiastuti Witjaksono, Ade Rai, dr. Igus Ulfa Yaze; studi Helms 2014, Morton 2018, Jäger 2017, Gibson 2016, Iraki 2019;
   pedoman Permenkes 41/2014, TKPI 2017, WHO 2020. JANGAN mengarang link; video "Dunia Ade Rai" masih "[link video menyusul]".
-- Jangan tulis nilai rahasia asli (SESSION_SECRET, password) ke file mana pun.
+- Jangan tulis nilai rahasia asli (password, dsb.) ke file mana pun.
 - Yang belum: link video Ade Rai, cek ulang DOI, harga masih perkiraan, dokumen konsep (.docx) belum versi Kepalin.
   Riwayat perubahan & keputusan: `docs/perubahan.md`.

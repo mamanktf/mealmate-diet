@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { ArrowRight, House } from "lucide-react";
 import { Logo } from "./Logo";
-import { TombolAkun } from "./TombolAkun";
 
 export function Navbar({ cta = true }: { cta?: boolean }) {
   return (
@@ -19,7 +18,6 @@ export function Navbar({ cta = true }: { cta?: boolean }) {
               <House className="size-4" />
             </Link>
           )}
-          <TombolAkun />
           {cta && (
             <Link href="/cari" className="btn-primary btn-md">
               <span className="hidden sm:inline">Hitung porsiku</span>

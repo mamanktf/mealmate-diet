@@ -4,7 +4,7 @@ Branch `kepalin`, dibuat dari `main` (commit `76e6d45 MealMate`). Ada empat comm
 
 1. `kepalin: basis pengetahuan porsi + engine`
 2. `kepalin: tampilan baru`
-3. `kepalin: login opsional + riwayat`
+3. `kepalin: login opsional + riwayat` (kemudian dihapus, lihat bagian akhir)
 4. `kepalin: dokumentasi`
 
 Yang **tidak** berubah:
@@ -109,7 +109,11 @@ menghitung kalori porsi, dan menu menjadi ide masakan.
   dan hari lain bisa dipilih lewat `?hari=1..7`. Lauk tiap waktu makan bisa ditukar lewat `?lauk=` (id dipisah koma,
   kosong = bawaan). Total, camilan, dan saran dihitung ulang di server dengan fungsi yang sama.
   Yang berubah hanya jenis lauk; ukuran (PR1/PR2), fakta, iterasi Queue Q, dan paket P tidak berubah (tes J1–J5).
-  Pilihan hari/lauk tidak ikut disimpan di riwayat akun.
+- **Fitur akun dihapus** (keputusan kelompok): tidak menambah nilai pada proses inferensi yang dinilai, tidak bisa
+  dipakai di versi Vercel (mode demo), dan menambah setup (`SESSION_SECRET`, tabel baru) serta pertanyaan keamanan.
+  Dihapus: `app/masuk`, `app/akun`, `lib/sesi.ts`, `lib/batas-percobaan.ts`, `lib/akun.ts`, `components/TombolAkun.tsx`,
+  tombol "Simpan rencanaku", tabel `user`/`konsultasi`/`catatan_bb`, `SESSION_SECRET`, dependensi `bcryptjs`.
+  Keputusan 9–13 di atas tidak berlaku lagi. Kode lengkapnya tetap ada di commit `1b9a236`.
 
 ## Yang belum
 

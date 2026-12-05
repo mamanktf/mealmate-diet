@@ -13,7 +13,7 @@ import { OlahragaTab } from "./OlahragaTab";
 import { PrinsipTab } from "./PrinsipTab";
 
 type Mode = "tangan" | "rumahan" | "gram";
-type Props = { hasil: HasilKonsultasi; tabAwal: string; aksiSimpan?: React.ReactNode };
+type Props = { hasil: HasilKonsultasi; tabAwal: string };
 
 const TABS = [
   { id: "porsi", label: "Porsi" },
@@ -38,7 +38,7 @@ function hrefJadwal(q: string, hari: number, lauk: (string | null)[]) {
   return `/hasil?${q}&hari=${hari + 1}${l.length ? `&lauk=${l.join(",")}` : ""}`;
 }
 
-export function HasilView({ hasil, tabAwal, aksiSimpan }: Props) {
+export function HasilView({ hasil, tabAwal }: Props) {
   const { input, ringkasan: r } = hasil;
   const [tab, setTab] = useState(TABS.some((t) => t.id === tabAwal) ? tabAwal : "porsi");
   const q = keQuery(input);
@@ -58,7 +58,6 @@ export function HasilView({ hasil, tabAwal, aksiSimpan }: Props) {
         <Link href={`/cari?${keQuery(input, { langkah: "2" })}`} className="inline-flex items-center gap-1 text-sm font-semibold text-muted hover:text-ink">
           <ChevronLeft className="size-4" /> Ubah data
         </Link>
-        {aksiSimpan}
       </div>
 
       {/* ---------- Peringatan rule pengaman ---------- */}

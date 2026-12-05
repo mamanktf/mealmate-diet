@@ -1,7 +1,7 @@
 # Kepalin
 
 Sistem pakar **besar porsi tiap kali makan** untuk program **diet, jaga berat, dan bulking**, ditambah rekomendasi
-olahraga dan login opsional. Metodenya **forward chaining** (algoritma Queue Q sesuai materi SBP Pertemuan 9).
+olahraga. Metodenya **forward chaining** (algoritma Queue Q sesuai materi SBP Pertemuan 9).
 Tugas mata kuliah Sistem Berbasis Pengetahuan, kelas S7G.
 
 Pengguna mengisi profil (jenis kelamin, umur, berat, tinggi, aktivitas, program) dan kebiasaan (makan 3/4/5x sehari,
@@ -14,7 +14,7 @@ sudah rutin latihan beban atau belum). Sistem memberi:
 
 Nama folder, package, dan database tetap `mealmate`. Yang berubah hanya nama di tampilan.
 
-Stack: Next.js 15 (App Router) + TypeScript, Tailwind CSS 4, Prisma 6, MySQL/MariaDB, bcryptjs.
+Stack: Next.js 15 (App Router) + TypeScript, Tailwind CSS 4, Prisma 6, MySQL/MariaDB.
 
 ## Menjalankan
 
@@ -22,14 +22,14 @@ Butuh Node.js 20 atau lebih baru, dan MySQL (bisa dari XAMPP/Laragon).
 
 ```bash
 npm install
-copy .env.example .env      # lalu isi DATABASE_URL, ADMIN_PASSWORD, dan SESSION_SECRET
+copy .env.example .env      # lalu sesuaikan DATABASE_URL dan ADMIN_PASSWORD
 ```
 
 Nyalakan MySQL di XAMPP dan buat database kosong bernama `mealmate`. Lalu jalankan:
 
 ```bash
-npm run setup       # = db:push (membuat/memperbarui 6 tabel) + db:seed (bahan & menu contoh, gizi TKPI)
-npm run cek         # memeriksa .env, koneksi database, isi tabel, data gizi, tabel akun, SESSION_SECRET
+npm run setup       # = db:push (membuat/memperbarui 3 tabel) + db:seed (bahan & menu contoh, gizi TKPI)
+npm run cek         # memeriksa .env, koneksi database, isi tabel, data gizi
 npm run dev         # buka http://localhost:3000
 ```
 
@@ -40,32 +40,15 @@ npm run dev         # buka http://localhost:3000
 
 | Nama | Fungsi |
 |---|---|
-| `DATABASE_URL` | Koneksi MySQL. Kosong/dihapus = **mode demo** (data contoh, admin hanya baca, fitur akun nonaktif). |
+| `DATABASE_URL` | Koneksi MySQL. Kosong/dihapus = **mode demo** (data contoh, admin hanya baca). |
 | `ADMIN_PASSWORD` | Password halaman admin. |
-| `SESSION_SECRET` | Kunci tanda tangan cookie login pengguna, **minimal 32 karakter acak**. Kosong = fitur akun nonaktif, hitung porsi tetap jalan. Buat dengan `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`. Jangan di-commit. |
 
-### Login pengguna (opsional)
-
-Tombol **Masuk** ada di header, dan tombol **Simpan rencanaku** ada di halaman hasil. Setelah masuk, pengguna bisa:
-
-- menyimpan profil (wizard otomatis terisi);
-- melihat riwayat konsultasi;
-- mencatat berat badan mingguan, lengkap dengan grafiknya.
-
-Keamanan:
-
-- password di-hash bcrypt (cost 12);
-- cookie `kepalin_sesi` httpOnly, sameSite=lax, dan secure di production;
-- semua input divalidasi di server;
-- 5x gagal login → tunggu 5 menit;
-- pesan error tidak membocorkan apakah email terdaftar.
-
-Dalam mode demo, halaman Masuk menjelaskan bahwa akun butuh database. Login admin terpisah dan tidak berubah.
+Aplikasi ini **tanpa akun/login pengguna**: cukup isi profil, langsung dapat porsi. Pilihan satuan (tangan/rumahan/gram)
+dan progres latihan diingat di browser. Login hanya ada untuk admin.
 
 ### Sudah pernah menjalankan versi MealMate?
 
-Jalankan `npm run setup` untuk menambah tabel `user`, `konsultasi`, dan `catatan_bb`. Seed mengisi ulang bahan dan menu
-contoh, tetapi **tidak** menghapus akun.
+Jalankan `npm run setup` agar struktur tabel `bahan`/`menu` terbaru dan data contoh terisi ulang.
 
 ### Masalah yang sering muncul
 
@@ -75,7 +58,6 @@ contoh, tetapi **tidak** menghapus akun.
 | `Can't reach database server` | MySQL di XAMPP belum di-Start. |
 | `Unknown database 'mealmate'` | Buat database kosong `mealmate` di phpMyAdmin. |
 | "Struktur tabel belum versi terbaru" | Jalankan `npm run setup`. |
-| Halaman Masuk berkata fitur akun belum aktif | `SESSION_SECRET` kosong atau kurang dari 32 karakter. Isi di `.env`, lalu restart. |
 | Banner kuning "Mode demo" di admin | `.env` tidak terbaca. Cek dengan `npm run cek`, lalu restart `npm run dev`. |
 
 ### Menguji mesin inferensi
@@ -100,8 +82,7 @@ lib/engine/
   konsultasi.ts          Input → fakta → forward chaining → paket porsi, rencana, alasan, olahraga
 lib/data.ts              Akses data (Prisma, atau data contoh di mode demo)
 lib/query.ts             Input di URL (?jk=&umur=&bb=&tb=&akt=&program=&makan=&beban=) + validasi
-lib/sesi.ts, batas-percobaan.ts, akun.ts   Login pengguna
-prisma/schema.prisma     6 tabel: bahan, menu, menu_bahan, user, konsultasi, catatan_bb
+prisma/schema.prisma     3 tabel: bahan, menu, menu_bahan
 prisma/data.ts           DATA CONTOH: bahan (gizi TKPI), menu (ide masakan)
 database/mealmate.sql    Dump struktur + data contoh (npm run sql)
 app/
@@ -111,7 +92,6 @@ app/
   alasan/                Pilihan lauk & "Kenapa porsinya begini?"
   latihan/               Mode latihan (panduan gerakan + timer)
   sumber/                Sumber pakar, studi, pedoman, keterbatasan
-  masuk/, akun/          Login opsional, profil, riwayat, grafik berat
   api/rekomendasi        POST input → hasil konsultasi (JSON)
   admin/                 Dashboard, data menu, data bahan, data aturan (kode, rule, tree), simulasi inferensi
 docs/

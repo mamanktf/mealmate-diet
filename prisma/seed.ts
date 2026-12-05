@@ -1,7 +1,5 @@
-// Mengisi database dengan data contoh dari prisma/data.ts (bahan + gizi TKPI, ide masakan).
+// Mengisi database dengan data contoh dari prisma/data.ts.
 // Jalankan: npm run db:seed
-// Tabel akun (user, konsultasi, catatan_bb) TIDAK dikosongkan dan tidak diisi akun contoh,
-// supaya seed ulang tidak menghapus akun pengguna dan tidak ada password contoh di kode.
 import { PrismaClient } from "@prisma/client";
 import { dataBahan, dataMenu } from "./data";
 
@@ -42,8 +40,7 @@ async function main() {
   }
 
   const tanpaGizi = await prisma.bahan.count({ where: { energi: { lte: 0 } } });
-  const nUser = await prisma.user.count();
-  console.log(`Seed selesai: ${dataBahan.length} bahan, ${dataMenu.length} menu, ${dataBahan.length - tanpaGizi} bahan dengan data gizi. Akun pengguna tidak diubah (${nUser} akun).`);
+  console.log(`Seed selesai: ${dataBahan.length} bahan, ${dataMenu.length} menu, ${dataBahan.length - tanpaGizi} bahan dengan data gizi.`);
 }
 
 main()

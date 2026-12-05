@@ -1,6 +1,6 @@
 // Membuat database/mealmate.sql: struktur tabel (dari prisma/schema.prisma) + data contoh (dari prisma/data.ts).
 // Jalankan: npm run sql
-// Berguna untuk impor manual lewat phpMyAdmin. Tabel akun dibuat kosong (tanpa akun contoh).
+// Berguna untuk impor manual lewat phpMyAdmin.
 
 import { execSync } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
@@ -41,7 +41,7 @@ const isi = `-- Database Kepalin (nama database: mealmate)
 
 SET NAMES utf8mb4;
 SET FOREIGN_KEY_CHECKS = 0;
-DROP TABLE IF EXISTS \`catatan_bb\`, \`konsultasi\`, \`user\`, \`menu_bahan\`, \`menu\`, \`bahan\`;
+DROP TABLE IF EXISTS \`menu_bahan\`, \`menu\`, \`bahan\`;
 SET FOREIGN_KEY_CHECKS = 1;
 
 ${ddl.trim()}

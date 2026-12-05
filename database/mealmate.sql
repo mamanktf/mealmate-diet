@@ -4,7 +4,7 @@
 
 SET NAMES utf8mb4;
 SET FOREIGN_KEY_CHECKS = 0;
-DROP TABLE IF EXISTS `catatan_bb`, `konsultasi`, `user`, `menu_bahan`, `menu`, `bahan`;
+DROP TABLE IF EXISTS `menu_bahan`, `menu`, `bahan`;
 SET FOREIGN_KEY_CHECKS = 1;
 
 -- CreateTable
@@ -55,52 +55,11 @@ CREATE TABLE `menu_bahan` (
     PRIMARY KEY (`id`)
 ) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 
--- CreateTable
-CREATE TABLE `user` (
-    `id` INTEGER NOT NULL AUTO_INCREMENT,
-    `nama` VARCHAR(60) NOT NULL,
-    `email` VARCHAR(120) NOT NULL,
-    `password_hash` VARCHAR(100) NOT NULL,
-    `dibuat` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
-
-    UNIQUE INDEX `user_email_key`(`email`),
-    PRIMARY KEY (`id`)
-) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-
--- CreateTable
-CREATE TABLE `konsultasi` (
-    `id` INTEGER NOT NULL AUTO_INCREMENT,
-    `user_id` INTEGER NOT NULL,
-    `input` TEXT NOT NULL,
-    `hasil` TEXT NOT NULL,
-    `tanggal` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
-
-    INDEX `konsultasi_user_id_tanggal_idx`(`user_id`, `tanggal`),
-    PRIMARY KEY (`id`)
-) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-
--- CreateTable
-CREATE TABLE `catatan_bb` (
-    `id` INTEGER NOT NULL AUTO_INCREMENT,
-    `user_id` INTEGER NOT NULL,
-    `tanggal` DATE NOT NULL,
-    `berat` DOUBLE NOT NULL,
-
-    UNIQUE INDEX `catatan_bb_user_id_tanggal_key`(`user_id`, `tanggal`),
-    PRIMARY KEY (`id`)
-) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-
 -- AddForeignKey
 ALTER TABLE `menu_bahan` ADD CONSTRAINT `menu_bahan_menu_id_fkey` FOREIGN KEY (`menu_id`) REFERENCES `menu`(`id`) ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE `menu_bahan` ADD CONSTRAINT `menu_bahan_bahan_id_fkey` FOREIGN KEY (`bahan_id`) REFERENCES `bahan`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
-
--- AddForeignKey
-ALTER TABLE `konsultasi` ADD CONSTRAINT `konsultasi_user_id_fkey` FOREIGN KEY (`user_id`) REFERENCES `user`(`id`) ON DELETE CASCADE ON UPDATE CASCADE;
-
--- AddForeignKey
-ALTER TABLE `catatan_bb` ADD CONSTRAINT `catatan_bb_user_id_fkey` FOREIGN KEY (`user_id`) REFERENCES `user`(`id`) ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- Data contoh: 22 bahan (gizi TKPI 2017), 15 menu (ide masakan)
 INSERT INTO `bahan` (`id`, `nama`, `kategori`, `satuan`, `harga_satuan`, `kelas_harga`, `ikon`, `gram_per_satuan`, `energi`, `protein`, `lemak`, `karbo`, `sumber_gizi`) VALUES (1, 'Nasi', 'Pokok', 'piring', 1000, 'murah', '🍚', 100, 180, 3, 0.3, 39.8, 'TKPI AP001 Nasi (1 piring = 1 porsi = 100 g)');
