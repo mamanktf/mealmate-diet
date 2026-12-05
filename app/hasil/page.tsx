@@ -36,7 +36,7 @@ export default async function HasilPage({ searchParams }: { searchParams: Promis
   return (
     <>
       <Navbar cta={false} />
-      <HasilView hasil={hasil} tabAwal={tab} aksiSimpan={<TombolSimpan q={keQuery(input)} masuk={!!sesi} />} />
+      <HasilView hasil={hasil} tabAwal={tab} aksiSimpan={<TombolSimpan key={keQuery(input)} q={keQuery(input)} masuk={!!sesi} />} />
       <Footer />
     </>
   );
