@@ -83,7 +83,8 @@ menghitung kalori porsi, dan menu menjadi ide masakan.
 2. **Hanya paket yang bisa tercapai yang dibuatkan rule.** Ada 24 paket (R26–R49), bukan 48. Kombinasi yang
    mustahil (mis. KB1 + LM2) tidak dibuat.
 3. **PR2 dihitung 150 g** untuk kalori, tetapi ditampilkan "150–200 g / 1½–2 telapak".
-4. **Nasi 1 kepalan = 100 g = 175 kkal** (1 penukar Permenkes 41/2014). ½ kepalan = 3 sdm.
+4. **Nasi 1 kepalan = 100 g = 175 kkal** (1 penukar Permenkes 41/2014). ½ kepalan = ½ sendok nasi (centong). Awalnya ditulis dalam sdm (3 sdm), lalu diganti
+   ke sendok nasi karena lebih lazim dipakai di rumah (1 centong ≈ 100 g nasi, perkiraan Halodoc).
 5. **Kode camilan C1–C3 dihapus dari rule.** Jenis camilan dipilih setelah inferensi dari strategi D.
    Camilan hanya ditambahkan jika total kurang dari 90% target atau di bawah batas minimal kalori.
 6. **Saran protein muncul jika protein < 90% target.** Batas ini sama dengan batas "sudah pas" pada bar total.

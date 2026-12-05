@@ -309,7 +309,7 @@ function KartuPiring({ b, mode }: { b: IsiPiring; mode: Mode }) {
   );
 }
 
-/** Teks singkat satu bagian piring sesuai satuan yang dipilih, mis. "½ kepalan nasi" / "3 sdm nasi" / "50 g nasi". */
+/** Teks singkat satu bagian piring sesuai satuan yang dipilih, mis. "½ kepalan nasi" / "½ sendok nasi" / "50 g nasi". */
 function singkat(b: IsiPiring, mode: Mode, lauk: string) {
   const nama = b.bagian === "karbo" ? (b.isi === "Nasi putih" ? "nasi" : b.isi.toLowerCase()) : b.bagian === "protein" ? lauk : b.bagian === "sayur" ? b.isi.toLowerCase() : "minyak";
   const t = b.takaran[mode];

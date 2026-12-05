@@ -64,10 +64,10 @@ premis langsung rule mana pun.
 | D1 | Strategi defisit kalori | |
 | D2 | Strategi pemeliharaan (kalori seimbang) | |
 | D3 | Strategi surplus kalori | |
-| KB1 | Karbohidrat ½ kepalan per makan | ½ kepalan · 3 sdm nasi · 50 g |
-| KB2 | Karbohidrat 1 kepalan per makan | 1 kepalan · 6 sdm nasi · 100 g |
-| KB3 | Karbohidrat 1½ kepalan per makan | 1½ kepalan · 9 sdm nasi · 150 g |
-| KB4 | Karbohidrat 2 kepalan per makan | 2 kepalan · 12 sdm nasi · 200 g |
+| KB1 | Karbohidrat ½ kepalan per makan | ½ kepalan · ½ sendok nasi · 50 g |
+| KB2 | Karbohidrat 1 kepalan per makan | 1 kepalan · 1 sendok nasi · 100 g |
+| KB3 | Karbohidrat 1½ kepalan per makan | 1½ kepalan · 1½ sendok nasi · 150 g |
+| KB4 | Karbohidrat 2 kepalan per makan | 2 kepalan · 2 sendok nasi · 200 g |
 | PR1 | Protein (lauk) 1 telapak tangan per makan | 1 telapak · 2 butir telur / 1 potong ayam · 100 g |
 | PR2 | Protein (lauk) 1½–2 telapak tangan per makan | 1½–2 telapak · 3 butir telur · 150–200 g |
 | SY1 | Sayur minimal 2 telapak tangan terbuka per makan | 2 telapak terbuka · 1 mangkuk kecil · 100 g |
@@ -249,7 +249,7 @@ Di iterasi 30, premisnya terpenuhi.
 | Konklusi | Arti untuk pengguna |
 |---|---|
 | D1 | Strategi defisit kalori (diet) |
-| KB1 | Nasi ½ kepalan (3 sdm, 50 g) tiap makan |
+| KB1 | Nasi ½ kepalan (½ sendok nasi, 50 g) tiap makan |
 | PR1 | Lauk 1 telapak tangan (100 g, mis. 2 butir telur) tiap makan |
 | SY1 | Sayur 2 telapak tangan terbuka tiap makan |
 | BH1 | Buah 1 kepalan per hari |

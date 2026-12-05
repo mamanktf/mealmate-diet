@@ -7,7 +7,7 @@
 // 3. Total kalori & protein sehari dibanding target, lalu saran camilan / protein tambahan.
 //
 // Patokan konversi:
-//   Karbohidrat: ½ kepalan = 3 sdm nasi = 50 g; 1 kepalan = 100 g nasi = 175 kkal (Permenkes 41/2014).
+//   Karbohidrat: ½ kepalan = ½ sendok nasi (centong) = 50 g; 1 kepalan = 1 sendok nasi = 100 g nasi = 175 kkal (Permenkes 41/2014).
 //   Protein:     1 telapak tanpa jari = 100 g lauk (±2 butir telur / 1 potong ayam); 1½–2 telapak = 150–200 g
 //                (dihitung 150 g supaya tidak berlebihan).
 //   Sayur:       2 telapak terbuka = 1 mangkuk kecil = 100 g.
@@ -50,10 +50,10 @@ const GRAM_PER_SDT_MINYAK = 5;
 const pecahan = (n: number) => (n === 0.5 ? "½" : n % 1 ? `${Math.floor(n)}½` : String(n));
 
 export const KARBO: Record<KodeKB, { kepalan: number; takaran: Takaran }> = {
-  KB1: { kepalan: 0.5, takaran: { tangan: "½ kepalan tangan", rumahan: "3 sdm nasi", gram: "50 g nasi" } },
-  KB2: { kepalan: 1, takaran: { tangan: "1 kepalan tangan", rumahan: "6 sdm nasi (±¾ gelas)", gram: "100 g nasi" } },
-  KB3: { kepalan: 1.5, takaran: { tangan: "1½ kepalan tangan", rumahan: "9 sdm nasi", gram: "150 g nasi" } },
-  KB4: { kepalan: 2, takaran: { tangan: "2 kepalan tangan", rumahan: "12 sdm nasi (±1½ gelas)", gram: "200 g nasi" } },
+  KB1: { kepalan: 0.5, takaran: { tangan: "½ kepalan tangan", rumahan: "½ sendok nasi", gram: "50 g nasi" } },
+  KB2: { kepalan: 1, takaran: { tangan: "1 kepalan tangan", rumahan: "1 sendok nasi", gram: "100 g nasi" } },
+  KB3: { kepalan: 1.5, takaran: { tangan: "1½ kepalan tangan", rumahan: "1½ sendok nasi", gram: "150 g nasi" } },
+  KB4: { kepalan: 2, takaran: { tangan: "2 kepalan tangan", rumahan: "2 sendok nasi", gram: "200 g nasi" } },
 };
 export const PROTEIN: Record<KodePR, { takaran: Takaran }> = {
   PR1: { takaran: { tangan: "1 telapak tangan (tanpa jari)", rumahan: "2 butir telur / 1 potong ayam", gram: "100 g lauk" } },
@@ -90,7 +90,7 @@ export const SAYUR = ["Bayam", "Kangkung", "Sawi", "Wortel", "Kol", "Buncis", "K
  */
 export const SUMBER_KARBO = [
   { id: "nasi", nama: "Nasi putih", bahan: "Nasi", ikon: "nasi", satuan: null, masak: "nasi biasa" },
-  { id: "nasi-merah", nama: "Nasi merah", bahan: "Nasi merah", ikon: "nasi", satuan: { nama: "sdm", gram: 100 / 6 }, masak: "dimasak seperti nasi biasa, airnya sedikit lebih banyak" },
+  { id: "nasi-merah", nama: "Nasi merah", bahan: "Nasi merah", ikon: "nasi", satuan: { nama: "sendok nasi", gram: 100 }, masak: "dimasak seperti nasi biasa, airnya sedikit lebih banyak" },
   { id: "kentang", nama: "Kentang", bahan: "Kentang", ikon: "kentang", satuan: { nama: "buah sedang", gram: 105 }, masak: "rebus, kukus, atau panggang tanpa minyak" },
   { id: "ubi", nama: "Ubi jalar", bahan: "Ubi jalar", ikon: "ubi", satuan: { nama: "buah sedang", gram: 135 }, masak: "kukus atau rebus" },
   { id: "singkong", nama: "Singkong", bahan: "Singkong", ikon: "singkong", satuan: { nama: "potong sedang", gram: 80 }, masak: "rebus atau kukus (bukan digoreng)" },
@@ -132,7 +132,7 @@ export function gramSetara(bahan: BahanKB[], k: SumberKarbo, kepalan: number) {
 const namaKecil = (k: SumberKarbo) => (k.id === "nasi" ? "nasi" : k.nama.toLowerCase());
 /** Takaran rumahan sumber karbo untuk berat tertentu, mis. "±1 buah sedang kentang" atau "±115 g jagung rebus". */
 function rumahanKarbo(k: SumberKarbo, gram: number) {
-  if (k.id === "nasi") return `${Math.round(gram / (100 / 6))} sdm nasi`;
+  if (k.id === "nasi") return `${pecahan(gram / GRAM_PER_KEPALAN)} sendok nasi`;
   if (!k.satuan) return `±${gram} g ${namaKecil(k)}`;
   const n = Math.max(0.5, Math.round((gram / k.satuan.gram) * 2) / 2);
   return `±${pecahan(n)} ${k.satuan.nama} ${namaKecil(k)}`;
