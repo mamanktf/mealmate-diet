@@ -1,6 +1,8 @@
 // Tahap SETELAH inferensi (prosedural, bukan rule):
 // 1. Konversi paket porsi (KB, PR, SY, BH, LM) ke tiga satuan: tangan, takaran rumahan, dan gram.
-// 2. Jadwal makan sesuai M1–M3 dengan lauk bervariasi (telur, ayam, tempe, ikan, tahu).
+// 2. Jadwal makan sesuai M1–M3 dengan lauk bervariasi (telur, ayam, tempe, ikan, tahu). Giliran lauk & sayur
+//    bergeser satu langkah per hari (Senin–Minggu), dan lauk tiap waktu makan boleh ditukar pengguna.
+//    Ini hanya mengganti JENIS lauk; ukuran lauk (PR1/PR2) tetap hasil inferensi.
 // 3. Total kalori & protein sehari dibanding target, lalu saran camilan / protein tambahan.
 //
 // Patokan konversi:
@@ -152,28 +154,43 @@ const WAKTU_MAKAN: Record<3 | 4 | 5, { waktu: string; jam: string }[]> = {
   ],
 };
 
+export const HARI = ["Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu", "Minggu"] as const;
+
+/** Pilihan pengguna untuk jadwal: hari (0 = Senin … 6 = Minggu) dan lauk pengganti per waktu makan (id LAUK). */
+export type PilihanJadwal = { hari?: number; lauk?: (string | null | undefined)[] };
+
 export type WaktuMakan = {
   waktu: string;
   jam: string;
   lauk: Lauk;
+  laukAsal: Lauk["id"]; // lauk bawaan giliran hari itu
+  ditukar: boolean; // true jika pengguna memilih lauk lain
   isi: IsiPiring[]; // karbo, protein, sayur, minyak
   energi: number;
   protein: number;
 };
 
-export function susunJadwal(bp: BasisPengetahuan, paket: Paket): WaktuMakan[] {
+/** Hari dibatasi 0–6; nilai lain dianggap Senin. */
+export const hariValid = (h: number | undefined) => (Number.isInteger(h) && h! >= 0 && h! <= 6 ? h! : 0);
+
+export function susunJadwal(bp: BasisPengetahuan, paket: Paket, pilih: PilihanJadwal = {}): WaktuMakan[] {
   const kali = FREKUENSI_MAKAN.find((m) => m.kode === paket.m)!.kali;
+  const geser = hariValid(pilih.hari); // tiap hari giliran mulai satu langkah lebih jauh
   return WAKTU_MAKAN[kali].map((w, i) => {
-    const lauk = LAUK[i % LAUK.length];
-    const isi = [bagianKarbo(bp.bahan, paket.kb), bagianProtein(bp.bahan, paket.pr, lauk), bagianSayur(bp.bahan, SAYUR[i % SAYUR.length]), bagianMinyak(paket.lm)];
-    return { ...w, lauk, isi, energi: isi.reduce((t, x) => t + x.energi, 0), protein: Math.round(isi.reduce((t, x) => t + x.protein, 0) * 10) / 10 };
+    const asal = LAUK[(geser + i) % LAUK.length];
+    const ganti = LAUK.find((l) => l.id === pilih.lauk?.[i]);
+    const lauk = ganti ?? asal;
+    const isi = [bagianKarbo(bp.bahan, paket.kb), bagianProtein(bp.bahan, paket.pr, lauk), bagianSayur(bp.bahan, SAYUR[(geser + i) % SAYUR.length]), bagianMinyak(paket.lm)];
+    return { ...w, lauk, laukAsal: asal.id, ditukar: lauk.id !== asal.id, isi, energi: isi.reduce((t, x) => t + x.energi, 0), protein: Math.round(isi.reduce((t, x) => t + x.protein, 0) * 10) / 10 };
   });
 }
 
 // ---------------------------------------------------------------- total & saran
 export type Saran = { jenis: "camilan" | "kurang" | "lebih" | "protein" | "minimal" | "pas"; teks: string };
 export type RencanaHarian = {
+  hari: number; // 0 = Senin … 6 = Minggu
   jadwal: WaktuMakan[];
+  pilihanLauk: { id: Lauk["id"]; nama: string; ikon: JenisIkon; energi: number; protein: number }[]; // gizi 1 porsi lauk sesuai PR
   buah: IsiPiring;
   totalPiring: { energi: number; protein: number }; // semua waktu makan + buah
   jenisCamilan: JenisCamilan;
@@ -190,8 +207,10 @@ const fmt = (n: number) => Math.round(n).toLocaleString("id-ID");
 export function rencanaHarian(
   bp: BasisPengetahuan, paket: Paket,
   t: { strategi: Strategi; targetKalori: number; targetProtein: number; jk: JenisKelamin },
+  pilih: PilihanJadwal = {},
 ): RencanaHarian {
-  const jadwal = susunJadwal(bp, paket);
+  const jadwal = susunJadwal(bp, paket, pilih);
+  const pilihanLauk = giziLauk(bp.bahan, paket.pr).map(({ id, nama, ikon, energi, protein }) => ({ id, nama, ikon, energi, protein }));
   const buah = bagianBuah(bp.bahan);
   const totalPiring = {
     energi: jadwal.reduce((s, m) => s + m.energi, 0) + buah.energi,
@@ -250,7 +269,7 @@ export function rencanaHarian(
     saran.push({ jenis: "protein", teks: `Protein masih kurang ±${Math.ceil(kurangProtein)} g dari target ${t.targetProtein} g. Tambahkan sumber protein di bawah, atau naikkan lauk sedikit di salah satu waktu makan.` });
   }
 
-  return { jadwal, buah, totalPiring, jenisCamilan, camilan, total: { energi, protein }, proteinTambahan, saran };
+  return { hari: hariValid(pilih.hari), jadwal, pilihanLauk, buah, totalPiring, jenisCamilan, camilan, total: { energi, protein }, proteinTambahan, saran };
 }
 
 export { pecahan };

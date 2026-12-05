@@ -12,7 +12,7 @@ import {
   type BasisPengetahuan, type KodeKB, type KodeLM, type KodePR, type Paket, type RuleKB,
 } from "./basis-pengetahuan";
 import { hitungImt, kategoriImt, kelasTarget, strategiPerhitungan, targetHarian, type Profil, type Strategi } from "./gizi";
-import { bagianBuah, isiPiring, rencanaHarian, type IsiPiring, type RencanaHarian } from "./porsi";
+import { bagianBuah, isiPiring, rencanaHarian, type IsiPiring, type PilihanJadwal, type RencanaHarian } from "./porsi";
 import { susunProgram, type ProgramLatihan } from "./olahraga";
 
 export type FrekuensiMakan = 3 | 4 | 5;
@@ -73,7 +73,8 @@ export function faktaDariInput(input: InputPengguna): string[] {
   ];
 }
 
-export function konsultasi(bp: BasisPengetahuan, input: InputPengguna): HasilKonsultasi {
+/** `pilih` (hari & tukar lauk) hanya memengaruhi jadwal setelah inferensi, tidak memengaruhi fakta maupun rule. */
+export function konsultasi(bp: BasisPengetahuan, input: InputPengguna, pilih: PilihanJadwal = {}): HasilKonsultasi {
   const pra = hitungRingkasan(input);
   const faktaUser = faktaDariInput(input);
   const fc = forwardChaining(bp.rules, faktaUser);
@@ -97,7 +98,7 @@ export function konsultasi(bp: BasisPengetahuan, input: InputPengguna): HasilKon
   // Paket porsi akhir (tepat satu P), lalu konversi porsi & rencana harian
   const kodeP = fc.konklusiBaru.find((k) => bp.paket.has(k));
   const paket = kodeP ? bp.paket.get(kodeP)! : null;
-  const rencana = paket ? rencanaHarian(bp, paket, { strategi, targetKalori: target.kalori, targetProtein: target.protein, jk: input.profil.jk }) : null;
+  const rencana = paket ? rencanaHarian(bp, paket, { strategi, targetKalori: target.kalori, targetProtein: target.protein, jk: input.profil.jk }, pilih) : null;
 
   // Alasan: rule yang menghasilkan konklusi baru, urut sesuai iterasi
   const alasan: Alasan[] = fc.iterasi

@@ -14,7 +14,7 @@ Nama di tampilan "Kepalin". Folder, nama package, dan database TETAP `mealmate` 
 
 ## Perintah
 - `npm run dev` – jalankan aplikasi (http://localhost:3000, admin di /admin, password `ADMIN_PASSWORD` di .env)
-- `npm run test:engine` – 28 pengujian (contoh slide, contoh penelusuran P/20/58/158/rendah/diet/4x/X0 → P2, skenario), wajib lulus setelah mengubah `lib/engine`
+- `npm run test:engine` – 33 pengujian (contoh slide, contoh penelusuran P/20/58/158/rendah/diet/4x/X0 → P2, skenario), wajib lulus setelah mengubah `lib/engine`
 - `npm run audit:engine` – 162 kombinasi premis + 25.920 kombinasi input (Queue Q vs closure, tepat satu P, konsistensi strategi)
 - `npm run build` – cek type & build
 - `npm run setup` (= db:push + db:seed) – setelah mengubah `prisma/schema.prisma` atau `prisma/data.ts` (seed tidak menyentuh akun)
@@ -37,7 +37,8 @@ Harus tetap mengikuti format slide dosen, karena yang dinilai "ketepatan proses 
 3. Algoritma antrian di `lib/engine/forward-chaining.ts` (JANGAN diubah): catat fakta user → rule yang premisnya memakai fakta masuk Queue Q
    → analisis rule pertama; jika terpenuhi catat konklusi dan masukkan rule yang memakai konklusi itu ke Q (jika belum ada) → hapus rule
    dari Q → sampai Q kosong. Setiap input menghasilkan tepat satu P.
-4. Setelah inferensi (bukan rule, `lib/engine/porsi.ts`): konversi paket ke 3 satuan, isi piring (4 kartu), jadwal makan 3–5x,
+4. Setelah inferensi (bukan rule, `lib/engine/porsi.ts`): konversi paket ke 3 satuan, isi piring (4 kartu), jadwal makan 3–5x
+   (giliran lauk/sayur per hari, tukar lauk lewat `?hari=&lauk=`; tidak mengubah fakta/iterasi, dicek tes J1–J5),
    total vs target + camilan (jenis dari strategi, `camilan.ts`) bila kurang > 10% + saran protein bila < 90%, program olahraga (`olahraga.ts`).
 Jangan ganti engine ke pendekatan lain (filter biasa, skor, dsb.) tanpa diminta.
 

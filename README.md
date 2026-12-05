@@ -81,7 +81,7 @@ contoh, tetapi **tidak** menghapus akun.
 ### Menguji mesin inferensi
 
 ```bash
-npm run test:engine    # 28 pengujian: contoh slide, contoh penelusuran lengkap, skenario porsi, rencana, olahraga
+npm run test:engine    # 33 pengujian: contoh slide, contoh penelusuran lengkap, skenario porsi, rencana, jadwal, olahraga
 npm run audit:engine   # 162 kombinasi premis + 25.920 kombinasi input: Queue Q vs closure, tepat satu paket P, dll.
 npm run build          # cek type & build
 ```
@@ -148,7 +148,8 @@ Proses inferensi teknis (kode fakta, rule, tabel iterasi No | Q | R | K, tree) h
    analisis rule pertama di Q; jika terpenuhi catat konklusi dan masukkan rule yang memakai konklusi itu ke Q →
    hapus rule dari Q → ulangi sampai Q kosong. Setiap input menghasilkan tepat satu paket P.
 5. **Setelah inferensi:**
-   - paket P diubah ke 3 satuan dan disusun jadwal makan;
+   - paket P diubah ke 3 satuan dan disusun jadwal makan (lauk & sayur bergiliran per hari Senin–Minggu, lauk bisa ditukar
+     lewat `?hari=1..7&lauk=telur,,tempe`; hanya jenis lauk yang berubah, ukurannya tetap hasil inferensi);
    - total harian dibandingkan target, lalu ditambah camilan bila kurang > 10% dan saran protein bila kurang > 10%;
    - program olahraga disusun dari O.
 

@@ -2,11 +2,11 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ChevronLeft, ChevronRight, Info, Lightbulb, TriangleAlert } from "lucide-react";
+import { ChevronLeft, ChevronRight, Info, Lightbulb, RefreshCw, RotateCcw, TriangleAlert } from "lucide-react";
 import { IkonMakanan } from "@/components/IkonMakanan";
 import { IkonTangan, TANGAN_UNTUK } from "@/components/IkonTangan";
 import type { HasilKonsultasi } from "@/lib/engine/konsultasi";
-import type { IsiPiring, JenisIkon, WaktuMakan } from "@/lib/engine/porsi";
+import type { IsiPiring, JenisIkon, RencanaHarian, WaktuMakan } from "@/lib/engine/porsi";
 import { keQuery } from "@/lib/query";
 import { PROGRAM_LABEL } from "@/lib/format";
 import { OlahragaTab } from "./OlahragaTab";
@@ -29,6 +29,14 @@ const WARNA_BAGIAN: Record<string, string> = { karbo: "bg-sun-50", protein: "bg-
 const IKON_CAMILAN: Record<string, JenisIkon> = { pisang: "pisang", telur: "telur", susu: "susu", "susu-kedelai": "susu", ubi: "ubi", yoghurt: "susu" };
 
 const angka = (n: number) => Math.round(n).toLocaleString("id-ID");
+const HARI = ["Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu", "Minggu"];
+
+/** URL halaman hasil dengan hari & lauk pengganti (kosong = lauk bawaan; koma di akhir dibuang). */
+function hrefJadwal(q: string, hari: number, lauk: (string | null)[]) {
+  const l = lauk.map((x) => x ?? "");
+  while (l.length && !l[l.length - 1]) l.pop();
+  return `/hasil?${q}&hari=${hari + 1}${l.length ? `&lauk=${l.join(",")}` : ""}`;
+}
 
 export function HasilView({ hasil, tabAwal, aksiSimpan }: Props) {
   const { input, ringkasan: r } = hasil;
@@ -178,10 +186,32 @@ function TabPorsi({ hasil, q }: { hasil: HasilKonsultasi; q: string }) {
 
         {/* Jadwal */}
         <section>
-          <h2 className="text-lg font-extrabold">Jadwal makan</h2>
-          <p className="text-[13px] text-muted">Contoh lauk dibuat bervariasi. Boleh ditukar dengan lauk lain di halaman pilihan lauk.</p>
+          <h2 className="text-lg font-extrabold">Jadwal makan hari {HARI[rencana.hari]}</h2>
+          <p className="text-[13px] text-muted">Lauk dan sayur bergiliran tiap hari. Ukuran lauk tetap sama, jadi lauknya boleh kamu tukar.</p>
+          <nav aria-label="Pilih hari" className="mt-3 grid grid-cols-7 gap-1 rounded-xl bg-soft p-1">
+            {HARI.map((h, i) => (
+              <Link
+                key={h}
+                href={hrefJadwal(q, i, [])}
+                scroll={false}
+                aria-current={rencana.hari === i ? "date" : undefined}
+                className={`grid h-9 place-items-center rounded-lg text-[13px] transition ${rencana.hari === i ? "bg-hutan font-bold text-lime" : "text-muted hover:text-ink"}`}
+              >
+                {h.slice(0, 3)}
+              </Link>
+            ))}
+          </nav>
           <ol className="mt-3">
-            {rencana.jadwal.map((m, i) => <BarisJadwal key={m.waktu} m={m} mode={mode} garis={i < rencana.jadwal.length - 1 || rencana.camilan.length > 0} />)}
+            {rencana.jadwal.map((m, i) => (
+              <BarisJadwal
+                key={m.waktu}
+                m={m}
+                mode={mode}
+                garis={i < rencana.jadwal.length - 1 || rencana.camilan.length > 0}
+                pilihan={rencana.pilihanLauk}
+                hrefLauk={(id) => hrefJadwal(q, rencana.hari, rencana.jadwal.map((x, j) => (j === i ? (id === x.laukAsal ? null : id) : x.ditukar ? x.lauk.id : null)))}
+              />
+            ))}
             {rencana.camilan.length > 0 && (
               <li className="relative flex gap-3">
                 <span className="w-11 shrink-0 pt-3 text-xs font-bold text-muted">Kapan saja</span>
@@ -279,12 +309,16 @@ function singkat(b: IsiPiring, mode: Mode, lauk: string) {
   return t;
 }
 
-function BarisJadwal({ m, mode, garis }: { m: WaktuMakan; mode: Mode; garis: boolean }) {
+type BarisProps = { m: WaktuMakan; mode: Mode; garis: boolean; pilihan: RencanaHarian["pilihanLauk"]; hrefLauk: (id: string) => string };
+
+function BarisJadwal({ m, mode, garis, pilihan, hrefLauk }: BarisProps) {
+  const asal = pilihan.find((l) => l.id === m.laukAsal);
   return (
     <li className="relative flex gap-3 pb-3">
       {garis && <span className="absolute top-10 bottom-0 left-[21px] w-0.5 bg-line" />}
       <span className="w-11 shrink-0 pt-3 text-xs font-bold text-muted">{m.jam}</span>
-      <div className="flex min-w-0 flex-1 items-center gap-3 rounded-2xl border border-line bg-white p-3">
+      <div className="min-w-0 flex-1 rounded-2xl border border-line bg-white p-3">
+      <div className="flex items-center gap-3">
         <span className="grid size-12 shrink-0 place-items-center rounded-xl bg-rose-50"><IkonMakanan jenis={m.lauk.ikon} className="size-9" /></span>
         <div className="min-w-0 flex-1">
           <p className="text-[11px] font-bold tracking-wide text-brand-600 uppercase">{m.waktu}</p>
@@ -298,6 +332,35 @@ function BarisJadwal({ m, mode, garis }: { m: WaktuMakan; mode: Mode; garis: boo
           <p className="font-extrabold">{angka(m.energi)}</p>
           <p className="text-[11px] text-muted">kkal · {Math.round(m.protein)} g</p>
         </div>
+      </div>
+      <details className="group mt-2 border-t border-line pt-2">
+        <summary className="flex cursor-pointer list-none items-center gap-1.5 text-xs font-semibold text-brand-600 hover:text-brand-800 [&::-webkit-details-marker]:hidden">
+          <RefreshCw className="size-3.5" /> Tukar lauk
+          {m.ditukar && <span className="rounded-full bg-lime-soft px-2 py-0.5 text-[11px] text-lime-700">ditukar</span>}
+        </summary>
+        <div className="mt-2 flex flex-wrap gap-1.5">
+          {pilihan.map((l) => {
+            const aktif = l.id === m.lauk.id;
+            return (
+              <Link
+                key={l.id}
+                href={hrefLauk(l.id)}
+                scroll={false}
+                aria-current={aktif ? "true" : undefined}
+                className={`inline-flex items-center gap-1.5 rounded-full border py-1 pr-2.5 pl-1 text-xs transition ${aktif ? "border-hutan bg-hutan font-bold text-lime" : "border-line bg-cream hover:border-brand-300"}`}
+              >
+                <IkonMakanan jenis={l.ikon} className="size-6" />
+                {l.nama.split(" (")[0]} <span className={aktif ? "text-lime/80" : "text-muted"}>{l.energi} kkal</span>
+              </Link>
+            );
+          })}
+        </div>
+        {m.ditukar && asal && (
+          <Link href={hrefLauk(asal.id)} scroll={false} className="mt-2 inline-flex items-center gap-1 text-xs text-muted hover:text-ink">
+            <RotateCcw className="size-3" /> Kembalikan ke {asal.nama.split(" (")[0].toLowerCase()}
+          </Link>
+        )}
+      </details>
       </div>
     </li>
   );

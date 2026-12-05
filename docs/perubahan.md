@@ -51,7 +51,7 @@ Yang **tidak** berubah:
 | `app/globals.css` | Warna Kepalin (#0f3d2a, #c8f169, #f7f5ee), `btn-lime`, animasi (ketuk logo, isi piring, asap, label porsi) |
 | `app/layout.tsx`, `app/page.tsx` | Nama & metadata Kepalin, beranda baru |
 | `app/cari/*` | Wizard 2 langkah (Profil → Kebiasaan), isi otomatis dari profil tersimpan |
-| `app/hasil/*` | Tab Porsi / Prinsip / Olahraga, pilihan satuan Tangan/Rumahan/Gram, 4 kartu piring, jadwal, total, tombol "Simpan rencanaku" |
+| `app/hasil/*` | Tab Porsi / Prinsip / Olahraga, pilihan satuan Tangan/Rumahan/Gram, 4 kartu piring, jadwal per hari (Sen–Min) dengan tombol "Tukar lauk", total, tombol "Simpan rencanaku" |
 | `app/sumber/page.tsx` | Sumber per kelompok, placeholder video, bagian Keterbatasan |
 | `app/latihan/page.tsx` | Menyesuaikan input baru |
 | `app/api/rekomendasi/route.ts` | Memakai `validasiInput` |
@@ -59,7 +59,7 @@ Yang **tidak** berubah:
 | `app/admin/**`, `components/admin/*` | Dashboard, Data Aturan (kolom sumber), Simulasi Inferensi (input baru), tree rule untuk konklusi dengan beberapa rule |
 | `prisma/schema.prisma` | Tabel baru `user`, `konsultasi`, `catatan_bb` |
 | `prisma/seed.ts` | Tidak menyentuh tabel akun |
-| `scripts/test-engine.ts` | 28 pengujian (contoh slide, contoh penelusuran, skenario porsi, rencana, olahraga) |
+| `scripts/test-engine.ts` | 33 pengujian (contoh slide, contoh penelusuran, skenario porsi, rencana, jadwal, olahraga) |
 | `scripts/audit-engine.ts` | 162 kombinasi premis + 25.920 kombinasi input |
 | `scripts/cek-data.ts` | Cek tabel akun dan `SESSION_SECRET` |
 | `.env.example` | Tambah `SESSION_SECRET=""` (kosong) |
@@ -102,6 +102,14 @@ menghitung kalori porsi, dan menu menjadi ide masakan.
 14. **Cookie admin tetap memakai salt `mealmate:`** supaya login admin lama tidak berubah.
 15. **File desain `docs/desain-kepalin` tidak ada di repo.** Tampilan disusun dari spesifikasi tertulis di tugas:
     warna, logo kepalan, piring beranimasi, wizard 2 langkah, dan tab hasil.
+
+## Tambahan setelah dokumentasi
+
+- **Jadwal per hari & tukar lauk.** Giliran lauk dan sayur bergeser satu langkah per hari. Bawaannya hari ini (WIB),
+  dan hari lain bisa dipilih lewat `?hari=1..7`. Lauk tiap waktu makan bisa ditukar lewat `?lauk=` (id dipisah koma,
+  kosong = bawaan). Total, camilan, dan saran dihitung ulang di server dengan fungsi yang sama.
+  Yang berubah hanya jenis lauk; ukuran (PR1/PR2), fakta, iterasi Queue Q, dan paket P tidak berubah (tes J1–J5).
+  Pilihan hari/lauk tidak ikut disimpan di riwayat akun.
 
 ## Yang belum
 

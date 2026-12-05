@@ -109,6 +109,22 @@ async function main() {
   cek("G5. bulking → target di atas kebutuhan harian", bulkBeban.ringkasan.targetKalori > bulkBeban.ringkasan.tdee);
   cek("G6. alasan ditelusuri dari rule yang terpenuhi, masing-masing punya sumber", contoh.alasan.length > 0 && contoh.alasan.every((a) => a.sumber.length > 0 && a.alasan.length > 0));
 
+  console.log("\nSkenario jadwal (hari & tukar lauk, setelah inferensi)");
+  const input4x = { profil: { jk: "P", umur: 20, bb: 58, tb: 158, aktivitas: "rendah", program: "diet" }, makan: 4, beban: false } as const;
+  const selasa = konsultasi(bp, input4x, { hari: 1 });
+  cek("J1. tanpa pilihan = Senin, lauk mulai dari telur", contoh.rencana!.hari === 0 && contoh.rencana!.jadwal[0].lauk.id === "telur");
+  cek("J2. giliran lauk berganti tiap hari (Senin ≠ Selasa)", selasa.rencana!.jadwal.map((m) => m.lauk.id).join() !== contoh.rencana!.jadwal.map((m) => m.lauk.id).join());
+  const tukar = konsultasi(bp, input4x, { hari: 0, lauk: ["tempe"] });
+  const j0 = tukar.rencana!.jadwal[0];
+  cek("J3. tukar lauk: lauk berganti, ukuran (PR) & paket tetap, total dihitung ulang", (() => {
+    const lama = contoh.rencana!;
+    const selisih = j0.energi - lama.jadwal[0].energi;
+    return j0.lauk.id === "tempe" && j0.ditukar && j0.isi[1].kode === "PR1" && tukar.paket?.kode === "P2"
+      && tukar.rencana!.totalPiring.energi === lama.totalPiring.energi + selisih;
+  })());
+  cek("J4. pilihan jadwal tidak mengubah fakta, iterasi, maupun konklusi", tukar.fc.iterasi.length === contoh.fc.iterasi.length && tukar.fc.fakta.join() === contoh.fc.fakta.join());
+  cek("J5. id lauk tidak dikenal diabaikan", konsultasi(bp, input4x, { lauk: ["rendang"] }).rencana!.jadwal[0].lauk.id === "telur");
+
   console.log("\nSkenario olahraga");
   cek("O1. diet → program O1, kardio ≥ 150 menit (reguler) + otot ≥ 2 hari", (() => {
     const h = konsultasi(bp, masuk({ jk: "L", umur: 21, bb: 70, tb: 175, program: "diet" }, 3, true));
