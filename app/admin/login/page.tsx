@@ -16,8 +16,8 @@ export default function LoginPage() {
         <div className="pointer-events-none absolute -right-24 -bottom-24 size-96 rounded-full bg-brand-600/40 blur-3xl" />
         <div className="relative mt-auto">
           <p className="emoji text-5xl">🍳 🥕 🧅</p>
-          <h2 className="mt-6 text-3xl font-extrabold tracking-tight">Kelola basis pengetahuan MealMate</h2>
-          <p className="mt-3 max-w-md text-white/60">Tambah menu dan bahan. Rule IF–THEN untuk forward chaining dibuat otomatis dari data yang kamu simpan.</p>
+          <h2 className="mt-6 text-3xl font-extrabold tracking-tight">Kelola basis pengetahuan Kepalin</h2>
+          <p className="mt-3 max-w-md text-white/60">Lihat kode fakta, rule IF–THEN porsi, tree, dan simulasi forward chaining. Data bahan &amp; menu dipakai sebagai sumber gizi dan contoh lauk.</p>
         </div>
       </div>
 

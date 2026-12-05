@@ -11,7 +11,8 @@ export function ProsesInferensi({ fc, label, rules }: { fc: HasilFC; label: Reco
   const [hanyaTerpicu, setHanyaTerpicu] = useState(false);
   const ruleMap = new Map(rules.map((r) => [r.kode, r]));
   const baris = hanyaTerpicu ? fc.iterasi.filter((i) => i.k) : fc.iterasi;
-  const konklusiAkhir = fc.konklusiBaru.filter((k) => k[0] === "P" || k[0] === "O" || k[0] === "C");
+  // konklusi akhir: paket porsi (P), sayur & buah (SY, BH), program olahraga (O)
+  const konklusiAkhir = fc.konklusiBaru.filter((k) => /^(P|O|SY|BH)\d/.test(k));
 
   return (
     <div className="space-y-5">
@@ -32,10 +33,10 @@ export function ProsesInferensi({ fc, label, rules }: { fc: HasilFC; label: Reco
           <div className="mt-3 space-y-1.5">
             {konklusiAkhir.map((k) => (
               <p key={k} className="flex items-center gap-2 text-sm">
-                <span className="rounded-md bg-brand-600 px-1.5 py-0.5 font-mono text-xs font-bold text-white">{k}</span> {label[k]}
+                <span className="rounded-md bg-hutan px-1.5 py-0.5 font-mono text-xs font-bold text-lime">{k}</span> {label[k]}
               </p>
             ))}
-            {konklusiAkhir.length === 0 && <p className="text-sm text-muted">Tidak ada konklusi menu (P), olahraga (O), atau camilan (C).</p>}
+            {konklusiAkhir.length === 0 && <p className="text-sm text-muted">Tidak ada konklusi paket porsi (P), sayur & buah, atau olahraga (O).</p>}
           </div>
         </Langkah>
       </div>
@@ -77,7 +78,7 @@ export function ProsesInferensi({ fc, label, rules }: { fc: HasilFC; label: Reco
                   <td className="px-4 py-2.5">
                     {it.k ? (
                       <span className="inline-flex items-center gap-1.5">
-                        <span className="rounded-md bg-brand-600 px-1.5 py-0.5 font-mono text-xs font-bold text-white">{it.k}</span>
+                        <span className="rounded-md bg-hutan px-1.5 py-0.5 font-mono text-xs font-bold text-lime">{it.k}</span>
                         <span className="text-xs text-brand-800">{label[it.k]}</span>
                       </span>
                     ) : (

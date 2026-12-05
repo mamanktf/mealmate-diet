@@ -13,7 +13,7 @@ export function kodeHariIni() {
 function kunciMinggu() {
   const d = new Date();
   const senin = new Date(d.getFullYear(), d.getMonth(), d.getDate() - ((d.getDay() + 6) % 7));
-  return `mealmate-latihan-${senin.getFullYear()}-${senin.getMonth() + 1}-${senin.getDate()}`;
+  return `kepalin-latihan-${senin.getFullYear()}-${senin.getMonth() + 1}-${senin.getDate()}`;
 }
 
 export function bacaProgres(): Progres {

@@ -105,7 +105,7 @@ async function main() {
     const kurang = r.totalPiring.energi < dietE1.ringkasan.targetKalori * 0.9;
     return !kurang || (r.camilan.length > 0 && r.camilan.every((c) => c.cocok.includes("ringan")));
   })());
-  cek("G4. protein kurang → ada saran sumber protein tambahan", [dietE1, contoh, jaga].every((h) => h.rencana!.total.protein >= h.ringkasan.targetProtein || h.rencana!.proteinTambahan.length > 0));
+  cek("G4. protein kurang > 10% → ada saran sumber protein tambahan", [dietE1, contoh, jaga, besar, bulkBeban].every((h) => (h.rencana!.total.protein >= h.ringkasan.targetProtein * 0.9) === (h.rencana!.proteinTambahan.length === 0)));
   cek("G5. bulking → target di atas kebutuhan harian", bulkBeban.ringkasan.targetKalori > bulkBeban.ringkasan.tdee);
   cek("G6. alasan ditelusuri dari rule yang terpenuhi, masing-masing punya sumber", contoh.alasan.length > 0 && contoh.alasan.every((a) => a.sumber.length > 0 && a.alasan.length > 0));
 

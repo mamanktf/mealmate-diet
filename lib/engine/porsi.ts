@@ -239,10 +239,10 @@ export function rencanaHarian(
     saran.push({ jenis: "pas", teks: "Total porsi sehari sudah pas dengan target (selisih di bawah 10%)." });
   }
 
-  // Protein tambahan jika total protein masih kurang dari target
   const proteinTambahan: RencanaHarian["proteinTambahan"] = [];
+  // Protein tambahan jika total protein kurang > 10% dari target (sama dengan batas "sudah pas" di tampilan)
   const kurangProtein = t.targetProtein - protein;
-  if (kurangProtein > 0) {
+  if (protein < t.targetProtein * 0.9) {
     for (const id of ["telur", "susu-kedelai", "kacang-hijau"]) {
       const c = CAMILAN.find((x) => x.id === id)!;
       proteinTambahan.push({ nama: c.nama, takaran: c.takaran, protein: c.protein, jumlah: Math.min(4, Math.ceil(kurangProtein / c.protein)) });
