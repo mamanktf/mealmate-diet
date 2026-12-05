@@ -1,6 +1,8 @@
 import { redirect } from "next/navigation";
 import { Footer, Navbar } from "@/components/Navbar";
-import { bacaInput } from "@/lib/query";
+import { bacaInput, keQuery } from "@/lib/query";
+import { ambilSesi } from "@/lib/sesi";
+import { TombolSimpan } from "../akun/Formulir";
 import { cariRekomendasi } from "@/lib/rekomendasi";
 import { HasilView } from "./HasilView";
 
@@ -12,13 +14,13 @@ export default async function HasilPage({ searchParams }: { searchParams: Promis
   const input = bacaInput(sp);
   if (!input) redirect("/cari");
 
-  const { hasil } = await cariRekomendasi(input);
+  const [{ hasil }, sesi] = await Promise.all([cariRekomendasi(input), ambilSesi()]);
   const tab = typeof sp.tab === "string" ? sp.tab : "porsi";
 
   return (
     <>
       <Navbar cta={false} />
-      <HasilView hasil={hasil} tabAwal={tab} />
+      <HasilView hasil={hasil} tabAwal={tab} aksiSimpan={<TombolSimpan q={keQuery(input)} masuk={!!sesi} />} />
       <Footer />
     </>
   );

@@ -11,7 +11,7 @@ const gagal = (t: string, solusi: string) => {
 };
 
 async function main() {
-  console.log("\nPemeriksaan MealMate\n");
+  console.log("\nPemeriksaan Kepalin\n");
 
   // 1. File .env
   const lokasi = join(process.cwd(), ".env");
@@ -50,6 +50,13 @@ async function main() {
     const menuTanpaBahan = await prisma.menu.count({ where: { bahan: { none: {} } } });
     if (menuTanpaBahan) gagal(`${menuTanpaBahan} menu tidak punya bahan`, "Lengkapi bahan menu lewat /admin → Data Menu");
     else ok("Semua menu punya bahan");
+
+    // 4. Fitur akun (opsional)
+    const nUser = await prisma.user.count();
+    ok(`Tabel akun siap (${nUser} pengguna)`);
+    const rahasia = process.env.SESSION_SECRET ?? "";
+    if (rahasia.length >= 32) ok("SESSION_SECRET terisi");
+    else console.log("  ! SESSION_SECRET kosong/kurang dari 32 karakter: fitur akun nonaktif (hitung porsi tetap jalan).\n    → Isi di .env, contoh: node -e \"console.log(require('crypto').randomBytes(32).toString('hex'))\"");
 
     if (!process.exitCode) console.log("\nSemua siap. Jalankan: npm run dev\n");
   } catch (e) {
